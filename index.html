@@ -3576,6 +3576,38 @@ const digestiveCirculation = {
   ]
 };
 
+const starchDigestion = {
+  title: "녹말이 포도당이 되기까지",
+  summary: "침과 이자의 아밀레이스가 녹말을 잘게 나눕니다. 소장 표면의 효소가 엿당을 포도당으로 분해하면 포도당이 혈액으로 흡수됩니다.",
+  path: ["입", "위", "이자·십이지장", "소장 융털"],
+  steps: [
+    {
+      scene: "mouth", starch: true, title: "입에서 녹말 분해 시작", seconds: 8, pathIndex: 0,
+      caption: "씹는 동안 음식물이 침과 섞입니다. 침 아밀레이스가 녹말 사슬의 일부 결합을 물을 이용해 끊어 짧은 당 사슬과 엿당을 만듭니다.",
+      middleCaption: "음식을 씹으면 침이 섞입니다. 침에 든 아밀레이스가 긴 녹말 사슬을 더 짧은 조각으로 자릅니다.",
+      cue: "확대 장면에서 긴 사슬이 짧은 사슬로 나뉘는 순간을 보세요."
+    },
+    {
+      scene: "stomach", starch: true, title: "위에서 녹말 분해가 줄어드는 이유", seconds: 8, pathIndex: 1,
+      caption: "위벽이 수축하면서 내용물이 산성 위액과 섞입니다. 산성 환경에서 침 아밀레이스의 활성이 낮아져 녹말 분해 속도가 떨어집니다.",
+      middleCaption: "위가 음식물과 위액을 섞습니다. 산성인 위액에 노출되면 침에 있던 아밀레이스가 잘 작용하지 못합니다.",
+      cue: "위벽이 움직이는 동안 확대 부분에서 효소 표시가 흐려지는 변화를 보세요."
+    },
+    {
+      scene: "pancreas", starch: true, title: "이자 아밀레이스가 십이지장에 도착", seconds: 8, pathIndex: 2,
+      caption: "이자가 분비한 아밀레이스는 이자관을 지나 소장의 첫 부분인 십이지장으로 들어갑니다. 남은 녹말 사슬이 더 짧은 당 사슬과 엿당으로 분해됩니다.",
+      middleCaption: "이자가 내보낸 아밀레이스가 이자관을 지나 소장에 도착합니다. 소장에서는 남아 있는 녹말이 더 작은 조각으로 나뉩니다.",
+      cue: "청록색 효소가 이자관을 지나 음식물과 만나는 지점을 찾으세요."
+    },
+    {
+      scene: "small_intestine", starch: true, title: "엿당을 포도당으로 분해하고 흡수", seconds: 8, pathIndex: 3,
+      caption: "소장 상피 표면의 엿당 분해 효소가 엿당을 두 개의 포도당으로 나눕니다. 포도당은 융털 상피를 지나 모세혈관에 들어가고, 간문맥을 따라 간으로 이동합니다.",
+      middleCaption: "소장 표면에서 엿당이 두 개의 포도당으로 나뉩니다. 포도당이 융털 속 혈관에 흡수되어 간으로 갑니다.",
+      cue: "짝을 이룬 엿당이 분리된 뒤 포도당이 융털 안으로 이동하는 방향을 보세요."
+    }
+  ]
+};
+
 const sceneObservation = {
   integrated: "운동 강도를 바꾸고, 영양소·산소·요소가 각각 어디에서 출발해 어디로 도착하는지 구분하세요.",
   gas: "폐포와 조직에서 산소가 이동하는 방향을 비교하세요. 폐 환기량과 조직의 산소 사용을 각각 바꿔 볼 수 있습니다.",
@@ -3597,6 +3629,9 @@ const sceneObservation = {
 
 
 function exampleFilm(topic) {
+  const starch = /(?:녹말|전분|starch).*?(?:분해|소화|이동|아밀레이스|digest)/i.test(topic);
+  const focusedQuestion = /비교|[^가-힣]pH|활성\s*변화|온도|억제제|실험/i.test(topic);
+  if (starch && !focusedQuestion) return {matched: true, plan: starchDigestion};
   const digestion = /입(?:[과·\s]|$)|식도|삼킴|삼키|위벽|위액|위[의·\s]|소장|소화|digestion|esophagus|stomach/i.test(topic);
   const circulation = /심장|순환|혈액|heart|circulat/i.test(topic);
   const wholeBodyExercise = /격렬한?\s*운동|달리기|운동\s*(?:시|할 때|강도)/i.test(topic) && /기관계|소화|배설|호흡/i.test(topic);
@@ -3727,89 +3762,268 @@ function createMechanismVisuals(ctx) {
       const y = mix(ay, by, p % 1);
       if (cells) {
         const angle = Math.atan2(by - ay, bx - ax);
-        ellipse(x, y, size * 1.45, size, color, "#fff5f1", angle);
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(angle);
+        ellipse(0, 0, size * 1.42, size, glaze(-size,-size,size,size,"#efb6a5",color), "#fff5f1");
+        ellipse(0, 0, size * .68, size * .37, color);
+        ctx.restore();
       } else {
         ellipse(x, y, size, size, color);
       }
     }
   }
 
+  function glaze(x1, y1, x2, y2, ...colors) {
+    const paint = ctx.createLinearGradient(x1, y1, x2, y2);
+    colors.forEach((color, i) => paint.addColorStop(i / (colors.length - 1), color));
+    return paint;
+  }
+
+  function callout(name, x, y, anchorX, anchorY, color = ink) {
+    ctx.font = "700 15px system-ui, sans-serif";
+    const half = ctx.measureText(name).width / 2 + 9;
+    const edgeY = y + (anchorY > y ? 11 : -11);
+    line([[x, edgeY], [anchorX, anchorY]], "#526c70a0", 1);
+    ellipse(anchorX, anchorY, 2.5, 2.5, "#577476", "#f9fcfa");
+    box(x - half, y - 11, 2 * half, 22, "#fffffff2", "#bdceca", 10);
+    label(name, x, y, color, 15);
+  }
+
   function mouth(s) {
-    const p = clamp(s.progress ** (1.65 - s.peristalsis / 90));
-    const foodX = 118 + 322 * clamp((p - .1) / .83);
-    const wave = foodX - 36;
-    const center = x => 147 + Math.sin((x - 115) / 310 * Math.PI) * 21 + (x - 115) * .09;
-    const width = x => 24 - (p > .1 ? 15 * Math.exp(-((x - wave) ** 2) / 320) : 0);
-    const top = [];
-    const bottom = [];
-    for (let x = 110; x <= 440; x += 5) {
-      top.push([x, center(x) - width(x)]);
-      bottom.unshift([x, center(x) + width(x)]);
+    const progress = clamp(s.progress ** (1.65 - s.peristalsis / 90));
+    const chewing = s.starch || progress < .12;
+    const travel = clamp((progress - .12) / .82);
+    const waveY = 146 + travel * 87 - 19;
+    const tubeX = y => 181 + .43 * (y - 148) - .001 * (y - 148) ** 2;
+    const pinch = y => chewing ? 0 : 8.5 * Math.exp(-((y - waveY) ** 2) / 126);
+
+    shape("M194 147C216 159 216 179 249 184C284 190 304 221 309 277H141C144 243 165 231 159 195C156 177 150 163 141 155Z",
+      glaze(149,161,277,283,"#f9e7da","#ead4c9","#d2b5b1"), "#cfb3ab");
+    shape("M80 30C121 4 183 12 209 47C228 73 227 107 212 132C204 145 202 161 208 181L173 203C155 183 152 159 143 154C128 148 118 157 96 154C84 154 76 149 74 138L67 130L73 120L66 114L70 105L59 102Q54 99 61 91L72 74Q70 51 80 30Z",
+      glaze(74,27,221,173,"#fff4e6","#f2d6c5","#e1b6ae"), "#c6948d", 2.1);
+    shape("M83 85C107 60 146 55 177 74C188 84 192 98 185 110L169 121C170 101 157 98 134 96L82 98Z", "#edb6b1", "#be807d", 1.4);
+    shape("M83 92C111 78 139 80 162 94M99 93C127 87 146 90 160 101", null, "#f9dfcb", 3);
+    shape("M72 112Q119 103 158 110Q172 112 181 125L181 144Q163 137 147 136Q111 142 74 127Z",
+      glaze(73,109,157,142,"#9e595f","#693d52","#9e6473"), "#a9656f", 1.4);
+
+    const jaw = chewing ? 3.5 * (.5 + .5 * Math.sin(s.t * 13)) : 0;
+    ctx.save();
+    ctx.translate(0, jaw);
+    shape("M83 129Q94 119 114 122Q143 119 154 130Q141 143 111 144Q91 143 83 137Z",
+      glaze(87,123,114,145,"#f4a8a5","#ca727c","#ad6573"), "#ae626f", 1.3);
+    shape("M96 130Q123 124 139 128", null, "#ffcfbe", 2);
+    for (let i = 0; i < 5; i++) {
+      box(78 + i * 9, 121 + i * .37, 8, 7, "#fff0d7", "#ca9f8f", 2);
     }
-    const edges = top.concat(bottom);
-    shape("M" + edges.map(point => point.join(",")).join(" L") + " Z", "#fac9ae", "#a96159");
-    shape("M24 120Q53 97 112 117L149 137Q125 167 98 177Q56 202 23 173Q44 160 25 144Z", "#ffe1d5", "#a96159");
-    shape("M38 159Q63 136 107 151Q112 167 85 175Q61 182 38 173Z", "#e8988a", "#a96159");
-    shape("M40 123L94 126L91 138L43 136Z", "#fffdf0", "#c78676");
-    shape("M427 174C441 136 522 142 530 185C537 224 483 243 435 230C410 225 401 246 380 235C367 220 415 207 427 174Z", "#fed7c2", "#a96159");
-    if (p > .14 && foodX < 435) {
-      for (const offset of [-7, 0, 7]) {
-        const x = wave + offset;
-        line([[x, center(x) - 29], [x + 3, center(x) - width(x)]], red, 2);
-        line([[x, center(x) + 29], [x + 3, center(x) + width(x)]], red, 2);
+    ctx.restore();
+    for (let i = 0; i < 6; i++) {
+      box(77 + i * 9, 107 - Math.sin(i / 5 * Math.PI) * 2, 8, 10, glaze(78,105,78,117,"#fff9ea","#e8c7ae"), "#c89585", 2);
+    }
+    shape("M75 103Q147 91 167 108M144 50Q191 58 198 92", null, "#fff9efaa", 3);
+
+    const left = [];
+    const right = [];
+    for (let y = 145; y <= 244; y += 3) {
+      const x = tubeX(y);
+      const radius = 14 - pinch(y);
+      left.push([x - radius, y]);
+      right.unshift([x + radius, y]);
+    }
+    const side = points => points.map(point => point.join(",")).join(" L");
+    shape("M" + side(left) + " L" + side(right) + " Z",
+      glaze(156,163,224,169,"#a65569","#e8aaaa","#c77b88"), "#a9616f", 2);
+    shape("M" + side(left.map(([x,y]) => [x + 4,y])) + " L" + side(right.map(([x,y]) => [x - 4,y])) + " Z",
+      glaze(171,160,215,190,"#93616e","#743e54","#a45e72"));
+    shape("M155 112C169 112 183 122 186 143L185 149L171 149Q168 130 153 128Z",
+      glaze(153,110,190,149,"#c98486","#8a4d65","#c98486"), "#a9616f", 1.5);
+    shape("M161 124Q176 132 178 148", null, "#6d3c50", 6);
+    for (let y = 153; y < 231; y += 7) {
+      const x = tubeX(y);
+      const highlight = pinch(y) > 4 ? "#ffb79e" : "#ffd8cc76";
+      line([[x - 13 + pinch(y), y], [x - 10 + pinch(y), y + 3]], highlight, 1.8);
+      line([[x + 13 - pinch(y), y], [x + 10 - pinch(y), y + 3]], highlight, 1.8);
+    }
+    shape("M200 232Q225 237 230 223C251 202 280 207 283 228C294 255 265 276 236 278C209 281 183 269 171 275L164 262Q180 252 197 255Q209 255 200 232Z",
+      glaze(177,213,272,269,"#fcd2ba","#de8e90","#ae5c70"), "#9d5865", 2);
+    shape("M210 240Q223 246 235 230C251 215 272 220 274 237C275 254 253 268 234 267Q219 268 204 260Z", "#af5968", "#eea3a0", 2);
+    shape("M240 231Q263 226 267 239M223 251Q250 257 265 243M223 256Q248 264 257 256", null, "#f1a19d", 2);
+
+    const foodY = 149 + clamp((travel - .18) / .74) * 91;
+    let x = tubeX(foodY);
+    let y = foodY;
+    let tilt = 1.1;
+    if (chewing) {
+      x = 110 + Math.sin(s.t * 6) * 2;
+      y = 120 + jaw / 2;
+      tilt = .2;
+    } else if (travel < .18) {
+      x = mix(110, tubeX(149), travel / .18);
+      y = mix(120, 149, (travel / .18) ** 2);
+      tilt = .45;
+    } else if (travel > .92) {
+      x = mix(x, 244, (travel - .92) / .08);
+      y = mix(y, 243, (travel - .92) / .08);
+    }
+
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(tilt);
+    ellipse(0, 0, chewing ? 10 : 11, chewing ? 4.8 : 6, glaze(-8,-5,7,6,"#f9d16d","#c77c2e","#975127"), "#915126");
+    for (const [dx,dy] of [[-5,0],[1,2],[5,-1]]) ellipse(dx, dy, 1.25, .9, "#fff0bc");
+    ctx.restore();
+    if (chewing) {
+      for (let i = 0; i < 4; i++) {
+        const droplet = cycle(i / 4 + s.t * .63);
+        ellipse(133 - 18 * droplet, 110 + 11 * droplet, 2.5, 1.5, "#7fc9c7");
       }
-      label("수축", wave, center(wave) - 43, red, 16);
     }
-    const chewing = p < .1;
-    ellipse(chewing ? 82 : foodX, chewing ? 148 + Math.sin(s.t * 14) * 6 : center(foodX), 13, 9, "#cd7e26", "#854418", .3);
-    label("입", 68, 95);
-    label("식도", 257, 85);
-    label("위", 485, 258);
-    label("주황색 · 음식 덩어리", 280, 272, gold, 16);
-    if (p < .1) return "이가 음식물을 작게 부수고 침이 음식물과 섞입니다.";
-    if (foodX < 415) return "음식물 뒤쪽의 식도 근육이 좁아지면서 음식물을 위(胃) 쪽으로 밀어냅니다.";
+
+    callout("입안", 41, 144, 81, 125);
+    callout("식도 근육", 86, 208, 191, 186);
+    callout("위", 294, 253, 268, 240);
+    if (s.starch) {
+      line([[125,119],[263,101],[294,101]], "#93ada7", 1.5, true);
+      starchDetail(s, 304, 48);
+      return s.progress < .33
+        ? "음식물이 씹혀 침과 섞이고, 침 아밀레이스가 긴 녹말 사슬에 작용합니다."
+        : "침 아밀레이스가 녹말 사슬의 일부 결합을 끊어 더 짧은 당 사슬과 엿당을 만듭니다.";
+    }
+
+    box(320, 51, 206, 189, "#fffffff0", "#bdceca");
+    label(chewing ? "씹기와 침 분비" : "식도의 연동 운동", 423, 78, teal, 18);
+    const bandCenter = 382 + 119 * travel;
+    const band = v => chewing ? 0 : 15 * Math.exp(-((v - bandCenter + 32) ** 2) / 310);
+    const upper = [];
+    const lower = [];
+    for (let v = 337; v <= 509; v += 4) {
+      upper.push([v, 108 + band(v)]);
+      lower.unshift([v, 167 - band(v)]);
+    }
+    shape("M" + side(upper) + " L" + side(lower) + " Z", glaze(330,110,330,169,"#e3a8a3","#9f5a6e","#efb2a1"), "#aa6473", 1.5);
+    shape("M" + side(upper.map(([v,h]) => [v,h + 9])) + " L" + side(lower.map(([v,h]) => [v,h - 9])) + " Z", "#6e4355");
+    ellipse(chewing ? 376 : bandCenter, 137, 15, 8, glaze(369,132,385,144,"#ffd685","#b2722c"), "#824e2c", .13);
+    label(chewing ? "침과 섞이는 음식물" : travel < .9 ? "음식물 뒤쪽이 수축" : "음식물이 위로 도착", 423, 202, ink, 16);
+    if (chewing) return "이가 음식물을 작게 부수고 침이 음식물과 섞입니다.";
+    if (travel < .9) return "음식물 뒤쪽의 식도 근육이 좁아지면서 음식물을 위(胃) 쪽으로 밀어냅니다.";
     return "식도를 지나온 음식물이 위로 들어갑니다.";
+  }
+
+  function starchDetail(s, x, y) {
+    box(x, y, 236, 195, "#fffffff5", "#a9c4b9");
+    label("확대 · 녹말 사슬", x + 118, y + 23, ink, 17);
+    const separation = clamp((s.progress - .34) / .39) * 17;
+    const enzymeY = y + 72 + 26 * Math.sin(clamp(s.progress / .55) * Math.PI);
+    shape("M" + (x+82) + " " + enzymeY + "q5 -19 26 -15q18 0 24 18l-12 7l-9 -5l-10 7q-13 -1 -19 -12Z",
+      glaze(x+105,enzymeY-18,x+127,enzymeY+13,"#9bdbca","#39897b"), "#387b70");
+    label("침 아밀레이스", x + 150, y + 53, teal, 14);
+    const molecules = Array.from({length: 7}, (_, i) => [
+      x + 28 + i * 28 + (i < 4 ? -separation : separation),
+      y + 116 + (i % 2 ? -5 : 5)
+    ]);
+    molecules.slice(1).forEach((point, i) => {
+      if (i === 3 && separation > 4) return;
+      line([molecules[i], point], "#ae772f", 3);
+    });
+    for (const [mx,my] of molecules) {
+      ellipse(mx,my,8,8,glaze(mx-5,my-6,mx+6,my+6,"#ffdf8f","#c68030"),"#a46a30");
+    }
+    const [edgeX] = molecules[3];
+    if (separation < 6) line([[edgeX+14,y+94],[edgeX+14,y+137]], teal, 2, true);
+    label(separation > 4 ? "짧아진 당 사슬" : "결합이 끊어지는 위치", x + 118, y + 165, teal, 15);
   }
 
   function stomach(s) {
     const turn = cycle(s.t * (.23 + s.stomachRate / 150));
-    const contraction = Math.sin(turn * Math.PI) ** 2;
-    const tip = 430 - 19 * contraction;
-    shape("M229 43L275 43L275 107C310 70 383 78 420 115C" + tip + " 146 " + tip + " 190 372 219C305 264 225 226 178 214L110 225L108 188L171 176C233 172 206 105 229 80Z", "#ffdbc8", "#a96159", 3);
-    shape("M251 120C299 88 381 96 402 135Q" + (407 - 24 * contraction) + " 183 363 205C307 240 242 210 208 195C243 178 222 152 251 120Z", "#f5ab92", "#ce7f74", 2);
-    for (let i = 0; i < 10; i++) {
-      const turnAngle = s.t * (.8 + s.stomachRate / 55) + i * 1.72;
-      const reach = 26 + 12 * (i % 4);
-      ellipse(312 + Math.cos(turnAngle) * reach, 164 + Math.sin(turnAngle) * reach * .55, 4 + i % 3, 3, i % 3 ? gold : "#fff0bb");
+    const squeeze = Math.sin(turn * Math.PI) ** 2;
+    const outer = "M192 28C204 23 220 25 230 31L231 91C249 71 271 55 304 68C352 84 370 127 352 174C335 214 287 252 224 237C195 230 174 207 147 215L108 229L101 204L137 182C159 173 183 178 189 149C199 112 186 63 192 28Z";
+    const inner = "M206 88Q209 116 211 134C219 105 257 77 286 82C336 86 354 131 336 173C316 215 270 238 230 219C199 204 179 190 153 195L120 212L150 200C171 188 197 171 203 145Z";
+    shape(outer, glaze(127,54,341,226,"#ffd9bc","#ecaaa1","#c9757c","#95566c"), "#9e5563", 2.4);
+    shape("M203 32L211 78M218 33L220 80", null, "#ffe4ca", 2);
+    const lumen = shape(inner, glaze(222,83,326,223,"#f2bcac","#bc6d7b","#734253"), "#a66070", 2.3);
+    ctx.save();
+    ctx.clip(lumen);
+    const fluidY = 173 + 4 * Math.sin(s.t * 3);
+    shape("M131 " + fluidY + "Q180 " + (fluidY-13) + " 230 " + fluidY + "T340 " + fluidY + "L357 256H120Z",
+      glaze(240,fluidY,240,243,"#f2aa6b94","#cf77547b"));
+    for (let i = 0; i < 7; i++) {
+      const y = 115 + i * 15;
+      const lift = Math.sin(turn * Math.PI * 2 - i * .56) * 5;
+      shape("M"+ (211 + Math.sin(i) * 10) +" "+y+"q34 "+(lift-18)+" 64 -5q27 15 63 -7", null, i % 2 ? "#f7c1ac8a" : "#8f52697a", 2.5);
     }
-    for (const y of [124, 151, 178]) {
-      const x = tip + (y === 151 ? 13 : 3);
-      if (contraction > .18) arrow([[x + 32, y], [x + 6, y]], red);
+    for (let i = 0; i < 12; i++) {
+      const angle = s.t * (.73 + s.stomachRate / 61) + i * 1.75;
+      const reach = 20 + 10 * (i % 4);
+      const x = 264 + Math.cos(angle) * reach - squeeze * 10;
+      const y = 171 + Math.sin(angle) * reach * .62;
+      const size = i % 3 === 0 ? 4.5 - squeeze * 1.3 : 2.6;
+      ellipse(x, y, size * 1.4, size, glaze(x-3,y-3,x+3,y+3,"#ffd58b","#ba6f35"), "#894832", angle);
     }
-    if (turn > .76) flow([[199, 198], [156, 199], [121, 207]], turn * 2, gold, 2, 4);
-    label("식도에서", 250, 25);
-    label("위액과 내용물", 302, 267, gold, 17);
-    label("십이지장", 104, 249);
+    ctx.restore();
+    const waveX = 313 - turn * 130;
+    if (turn >= .09 && turn <= .83) {
+      shape("M"+ (waveX-15) +" "+ (222 + Math.sin(turn*4)*10) +"q14 -5 26 -21", null, "#6d425981", 7);
+      shape("M"+ (waveX-16) +" "+ (219 + Math.sin(turn*4)*10) +"q14 -5 26 -21", null, "#ffc5a7", 3);
+    }
+    if (turn > .76) flow([[190,199],[168,201],[146,205],[117,218]], turn * 2, "#edb04f", 3, 3.1);
+    callout("식도", 155, 36, 194, 55);
+    callout("유문", 91, 255, 145, 206);
+    callout("위벽 주름", 271, 259, 274, 213);
+    box(374, 88, 158, 109, "#fffffff3", "#c1d1ca", 14);
+    label(s.starch ? "산성인 위액" : "위벽의 움직임", 453, 110, ink, 16);
+    if (s.starch) {
+      const fading = clamp(s.progress / .42);
+      ellipse(409, 150, 12, 12, glaze(400,142,415,157,"#ffe6cb","#dc9b84"), "#b37768");
+      label("산", 409, 150, "#843e44", 12);
+      ctx.globalAlpha = 1 - fading * .66;
+      ellipse(446, 150, 12, 12, "#83cbbb", "#387b70");
+      label("효소", 446, 150, "#214e46", 11);
+      ctx.globalAlpha = 1;
+      label("침 아밀레이스 활성 ↓", 453, 177, teal, 14);
+      return "내용물이 산성 위액과 섞이면서 침 아밀레이스의 활성이 낮아져 녹말 분해가 줄어듭니다.";
+    }
+    label(turn > .76 ? "유문이 열림" : squeeze > .36 ? "위벽이 수축 중" : "위벽이 이완 중", 453, 150, red, 16);
+    label(turn > .76 ? "십이지장으로 이동" : "내용물과 위액 혼합", 453, 175, ink, 13);
     return turn > .76 ? "섞인 내용물의 일부가 유문을 지나 십이지장으로 나갑니다." :
-      contraction > .36 ? "위벽의 수축이 내용물을 위액과 섞고, 큰 덩어리가 작아집니다." :
+      squeeze > .36 ? "위벽의 수축이 내용물을 위액과 섞고, 큰 덩어리가 작아집니다." :
       "위벽이 이완합니다. 내용물과 위액이 퍼지고 다음 수축이 이어집니다.";
   }
 
   function intestine(s) {
-    shape("M17 220Q71 221 96 189C124 160 120 60 166 54C218 48 200 163 229 183Q254 220 312 220L312 261L17 261Z", "#ffe2c9", "#ae7356", 3);
-    shape("M42 242L101 235Q145 218 147 157L157 108Q166 88 177 115L190 183Q192 219 244 238L327 240", null, "#ac4560", 17);
-    shape("M42 242L101 235Q145 218 147 157L157 108Q166 88 177 115L190 183Q192 219 244 238L327 240", null, "#f5a7ac", 11);
-    shape("M315 240Q395 244 431 163", null, "#f0a1a8", 12);
-    shape("M439 109C457 79 529 81 532 108C533 135 501 157 466 166C427 182 415 151 439 109Z", "#e6a295", "#9a554e", 2);
-    arrow([[80, 86], [120, 107], [151, 125]], gold, true);
-    arrow([[203, 219], [246, 240], [327, 240], [396, 217], [439, 151]], red, true);
-    flow([[64, 79], [116, 101], [151, 125]], s.t * .7, gold, 3, 5);
-    flow([[154, 130], [165, 101], [180, 137], [190, 183], [203, 219], [246, 240], [327, 240], [396, 217], [438, 151]], s.t * .37, gold, 7, 4);
-    label("소장 안", 74, 46);
-    label("융털", 164, 28);
-    label("모세혈관", 266, 171, red, 16);
-    label("간문맥", 363, 267, red, 16);
-    label("간", 482, 125);
+    const villi = "M18 211Q33 209 38 191C48 172 44 112 71 111C98 110 91 183 118 188Q140 189 145 153C151 120 148 57 181 56C218 54 204 147 225 178Q237 196 254 177C271 154 262 113 286 107C315 99 307 157 329 179Q342 196 359 199L359 261H18Z";
+    shape(villi, glaze(110,60,206,247,"#fff1d8","#efb89b","#db8981"), "#ab6867", 2.3);
+    shape("M30 210Q55 205 57 160Q60 111 76 121M128 195Q161 179 163 116Q164 67 184 67M243 187Q275 182 277 137Q279 115 290 116",
+      null, "#ffe2c7", 4);
+    for (const [x,y] of [[41,183],[43,170],[45,157],[47,143],[52,129],[63,116],[76,117],[86,129],[92,143],[95,157],[146,143],[147,128],[149,114],[151,101],[155,85],[161,71],[171,62],[183,60],[194,65],[202,78],[207,92],[209,106],[211,120],[213,136],[215,151],[269,156],[273,140],[277,125],[285,115],[296,111],[304,121],[309,137]]) {
+      ellipse(x, y, 2.5, 4, "#ad5e676c", null, .18);
+    }
+    const capillaries = "M27 244Q96 235 120 236Q166 229 167 172L173 118Q185 90 192 120L202 183Q203 224 238 232L359 238Q413 233 443 167";
+    shape(capillaries, null, "#ab526d", 15);
+    shape(capillaries, null, "#efa5ac", 10);
+    shape("M34 240Q66 223 61 169Q58 133 73 133Q85 143 81 178Q83 222 116 235M246 235Q270 218 277 185Q277 138 289 131Q302 139 299 174Q302 207 328 232",
+      null, "#c77284", 6);
+    shape("M441 101C465 82 510 83 535 103C551 122 533 147 497 160C466 172 416 179 422 145Q424 122 441 101Z",
+      glaze(434,97,520,163,"#eab397","#bd706c","#965567"), "#925963", 2.2);
+    shape("M478 102Q501 117 493 151M447 156Q460 148 479 146", null, "#f2c5ae90", 2);
+    const vessel = [[168,124],[179,106],[188,128],[197,175],[208,212],[242,233],[320,235],[363,237],[402,220],[442,166]];
+    flow(vessel, s.t * .34, "#a15065", 6, 3.8, true);
+    flow(vessel, s.t * .34 + .04, "#ffd17a", 6, 3);
+    const cleaving = s.starch && s.progress < .43;
+    if (s.starch) {
+      const split = 5 + clamp(s.progress / .43) * 15;
+      if (cleaving) line([[107-split,69],[107+split,69]], gold, 3);
+      for (const side of [-1, 1]) ellipse(107 + side * split, 69, 6, 6, "#efbd59", "#ae722d");
+      label(cleaving ? "엿당" : "포도당", 107, 45, gold, 15);
+    }
+    if (!cleaving) flow([[115,82],[137,109],[155,116],[169,122]], s.t * .62, "#e1a53a", 3, 4);
+    callout("소장 융털", 198, 29, 182, 55);
+    callout("모세혈관", 245, 169, 200, 176);
+    callout("간문맥", 385, 269, 385, 233);
+    label("간", 486, 126, "#592e3b");
+    if (s.starch) {
+      return cleaving ? "소장 상피 표면의 효소가 엿당을 두 개의 포도당으로 나눕니다." :
+        "포도당이 융털 상피를 지나 모세혈관에 들어가고 간문맥을 따라 간으로 이동합니다.";
+    }
     return cycle(s.t / 3) < .48 ? "포도당과 아미노산이 융털의 상피를 지나 모세혈관에 들어갑니다." :
       "영양소를 실은 혈액이 간문맥을 따라 간으로 이동합니다.";
   }
@@ -3821,18 +4035,27 @@ function createMechanismVisuals(ctx) {
     if (!valveOnly) {
       shape("M29 94L158 94M154 211L100 211L100 262L34 262", null, "#ead0d6", 22);
     }
-    shape("M530 94L398 94M397 211L452 211L452 262L525 262", null, "#f4bcc0", 22);
+    shape("M530 94L398 94M397 211C430 211 452 217 452 235L452 250Q452 262 473 262L525 262", null, "#dca2a2", 24);
+    shape("M530 94L398 94M397 211C430 211 452 217 452 235L452 250Q452 262 473 262L525 262", null, "#f8cbc3", 13);
+    if (!valveOnly) {
+      shape("M176 86C169 52 239 52 268 73C296 52 367 45 396 95C427 147 408 228 313 277C273 286 185 237 163 188Q142 140 176 86Z",
+        glaze(170,82,358,254,"#f7cbb5","#e6a29e","#c7818d"), "#b67883", 2.5);
+      shape("M255 77Q270 112 272 156Q271 205 308 268", null, "#a66376", 6);
+      shape("M263 83Q275 115 279 158Q285 218 308 247", null, "#f5c4b3", 3.2);
+    }
     function ventricle(x, d, wall, cavity) {
       ctx.save();
       ctx.translate(x, 163);
       ctx.scale(1 - pulse * .11, 1 - pulse * .12);
       ctx.translate(-x, -163);
-      shape(d, cavity, wall, 5);
+      shape(d, glaze(x-45,156,x+32,244,"#ffe6d4",cavity,wall), wall, 5);
+      shape(d, null, "#ffd1b09a", 2);
       ctx.restore();
     }
 
     if (!valveOnly) {
       shape("M152 88C158 61 200 46 233 57Q261 64 265 90L245 140Q218 155 185 135C168 128 151 111 152 88Z", "#f6dce1", "#a85f79", 4);
+      shape("M167 98C178 71 217 63 240 76M184 124Q207 140 239 125", null, "#c992a3", 2.8);
       ventricle(211, "M175 152Q209 146 240 157Q245 207 283 251L300 272Q222 256 185 223Q155 194 175 152Z", "#a85f79", "#f1c3cf");
       label("우심방", 211, 88);
       label("우심실", 211, 204);
@@ -3841,6 +4064,7 @@ function createMechanismVisuals(ctx) {
     }
     shape("M294 71C329 49 384 49 395 82Q410 112 377 131Q356 158 312 144Q285 135 285 109Q282 81 294 71Z", "#ffd9d9", "#b65765", 4);
     ventricle(340, "M294 155Q334 151 368 150C412 153 408 205 374 236Q348 260 311 273C285 249 267 194 294 155Z", "#b65765", "#fac9c8");
+    shape("M292 112C290 92 318 67 359 68M300 130Q324 144 349 136", null, "#ebb1a9", 2.8);
     label("좌심방", 340, 88);
     label("좌심실", 340, 204);
     label("폐에서", 502, 65, red, 16);
@@ -3874,17 +4098,23 @@ function createMechanismVisuals(ctx) {
   function gas(s, scene) {
     const lung = scene === "lungs" || (scene === "gas" && cycle(s.t / 6) < .5);
     if (lung) {
-      shape("M78 82L132 82Q155 50 197 65Q224 89 209 124Q233 153 203 180Q171 211 140 188Q112 206 84 182Q56 150 81 124Q51 105 78 82Z", "#fde2cd", "#a66d67", 2.5);
-      label("폐포 속 공기", 141, 128);
+      shape("M69 78L112 79C131 59 157 49 182 54C207 49 227 77 221 100C246 116 243 152 222 159C222 193 185 211 158 189C128 208 82 206 73 165C56 148 61 126 77 115L60 107Z",
+        glaze(78,72,216,194,"#ffe9cd","#ebb3a4","#bb7f85"), "#aa747b", 2.8);
+      shape("M79 91Q124 101 133 77Q163 56 185 66C202 62 218 83 209 102Q233 117 225 142Q219 149 210 151Q211 181 187 191Q170 197 155 180Q118 197 93 180Q74 159 82 139Q94 127 91 110Z",
+        glaze(114,81,188,193,"#fcf0e5","#f9d6c2","#dfa89c"), "#be848a", 2);
+      shape("M101 117Q126 124 122 163M154 87Q179 88 187 108M175 162Q197 176 205 157", null, "#fff1dd", 3);
+      label("폐포 속 공기", 151, 128);
     } else {
       for (const [x, y] of [[105,86],[165,96],[101,149],[171,156]]) {
-        ellipse(x, y, 33, 25, "#fbdccf", "#a66d67", -.25);
-        ellipse(x, y, 8, 6, "#d89896");
+        ellipse(x,y,33,25,glaze(x-23,y-25,x+19,y+17,"#fff1df","#f3c6b5","#d6979a"),"#a66d67",-.25);
+        ellipse(x,y,10,7,glaze(x-7,y-6,x+6,y+4,"#e9abab","#a9657a"),"#b7798a");
       }
       label("조직 세포", 140, 217);
     }
-    box(340, 45, 157, 191, "#fae0e2", "#a66477", 30);
-    line([[364, 64], [364, 218]], "#d38a9c", 3);
+    const vessel = "M439 43C383 67 390 139 404 173Q413 213 452 231";
+    shape(vessel, null, "#b46c84", 63);
+    shape(vessel, null, glaze(383,111,457,168,"#b96f86","#ffd4c7","#db929d","#9c657c"), 57);
+    shape(vessel, null, glaze(387,95,447,188,"#eca1a6","#ffdcd2","#c6818d"), 41);
     flow([[416, 66], [408, 139], [421, 215]], s.t * .38, red, 5, 7, true);
     label("모세혈관", 424, 256);
     const oxygen = [[214, 96], [289, 96], [389, 96]];
@@ -3904,13 +4134,20 @@ function createMechanismVisuals(ctx) {
   function renal(s, scene) {
     const filtering = scene === "renal_filter";
     const exchange = scene === "renal_exchange";
-    ellipse(106, 125, 79, 67, "#f8d6c2", "#a87168");
+    ellipse(106,125,79,67,glaze(41,69,151,180,"#fff1d5","#edbba7","#ca8d86"),"#a87168");
+    ellipse(106,121,68,53,glaze(44,73,142,168,"#f8ddcd","#cb818b","#a6637b"),"#b77980");
+    shape("M43 143C58 180 123 193 147 169", null, "#fff1d9", 3.2);
     const loops = "M19 97C52 92 53 71 96 80C151 81 161 156 114 158C60 166 49 104 88 101C124 92 143 135 112 141C78 153 73 114 99 111C143 100 144 75 185 74L222 74";
     shape(loops, null, "#a94969", 12);
-    shape(loops, null, "#e898a6", 7);
+    shape(loops, null, glaze(58,83,152,151,"#fed2c0","#d47d8d","#eda2a4","#b6657b"), 8);
+    shape("M60 113C37 86 79 71 113 87C142 102 157 124 128 139C104 153 104 124 122 117M76 150Q95 177 128 158Q146 145 147 124",
+      null, "#ad4f70", 8);
+    shape("M60 113C37 86 79 71 113 87C142 102 157 124 128 139C104 153 104 124 122 117M76 150Q95 177 128 158Q146 145 147 124",
+      null, "#e2a0a2", 4);
     const tube = "M134 171Q178 197 213 183Q241 169 258 194L280 230Q307 268 324 227L354 160Q368 133 395 146L490 165L490 250";
     shape(tube, null, "#dd9c75", 29);
-    shape(tube, null, "#ffedcf", 20);
+    shape(tube, null, glaze(151,142,363,244,"#ffeed2","#f6d2b3","#e7ad9b","#f8d0ad"), 22);
+    shape(tube, null, "#ffeed466", 11);
     shape("M209 74Q300 61 379 96L517 99", null, "#d7899d", 24);
     shape("M209 74Q300 61 379 96L517 99", null, "#f3b6bf", 16);
     flow([[28,97],[60,84],[96,80],[137,103],[151,132],[113,158],[74,143],[81,104],[112,100],[144,90],[182,74],[213,74]], s.t * .32, red, 6, 5, true);
@@ -3947,32 +4184,75 @@ function createMechanismVisuals(ctx) {
   }
 
   function ducts(s, liver) {
-    const fluid = liver ? "#667b21" : gold;
-    if (liver) {
-      shape("M48 85C106 37 226 40 285 86C318 109 273 139 213 130C160 119 145 165 87 156C48 153 25 122 48 85Z", "#d99183", "#9c594d", 2.5);
-      ellipse(202, 146, 14, 25, "#a3a855", "#626d35", .35);
-      label("간", 149, 90);
-      label("쓸개", 151, 172, fluid);
-    } else {
-      shape("M47 152C65 114 111 130 148 89Q169 63 193 87L230 83Q271 81 291 109C305 130 270 152 235 145L152 165Q87 193 47 152Z", "#f1c573", "#9e703e", 2.5);
-      label("이자", 149, 102);
+    const fluid = liver ? "#697f31" : "#2b9284";
+    const duodenum = "M431 44C487 67 502 95 486 146C475 178 451 190 461 218Q474 240 504 241";
+    shape(duodenum, null, "#985c64", 51);
+    shape(duodenum, null, glaze(436,40,503,232,"#eeb6a5","#d99793","#f1be9e","#c87981"), 45);
+    shape(duodenum, null, glaze(444,42,504,227,"#ad6a6e","#f3b194","#a66275"), 26);
+    for (let i = 0; i < 5; i++) {
+      const y = 108 + i * 15;
+      const x = 487 - Math.max(i-1,0) * 7;
+      shape("M"+(x-10)+" "+(y+4)+"q12 -13 22 -4", null, "#fad0b966", 2.4);
     }
-    shape("M405 45Q485 75 467 127L441 188Q428 233 498 245", null, "#d99175", 48);
-    shape("M405 45Q485 75 467 127L441 188Q428 233 498 245", null, "#fee2c4", 37);
-    const route = liver ? [[213,145],[285,147],[345,157],[437,167]] : [[95,145],[185,129],[281,127],[357,146],[437,167]];
-    line(route, "#ac9964", 13);
-    line(route, "#faf0cc", 8);
-    arrow(route, fluid, true);
-    flow(route, s.t * .55, fluid, 5, 5);
-    label(liver ? "쓸개즙" : "이자액", 313, 188, fluid, 17);
-    label("십이지장", 422, 270);
-    return liver ? "쓸개에 저장된 쓸개즙이 십이지장으로 흘러 지방이 작은 방울로 나뉘도록 돕습니다." :
-      "소화 효소가 들어 있는 이자액이 이자관을 따라 십이지장으로 이동합니다.";
+    if (liver) {
+      shape("M48 85C87 52 150 42 191 52C217 58 254 53 283 72C328 100 278 143 226 131C168 119 146 167 89 157C45 150 28 118 48 85Z",
+        glaze(65,68,250,150,"#edb397","#c38277","#a46068"), "#8e5360", 2.5);
+      shape("M189 54Q215 86 195 117M64 111Q112 70 163 68", null, "#fbd2b88a", 3);
+      ellipse(204, 144, 15, 25, glaze(193,122,215,162,"#dde397","#8b9c54","#5e7941"), "#5c7242", .37);
+      label("간", 123, 104);
+      callout("쓸개", 152, 179, 199, 153, fluid);
+    } else {
+      const body = shape("M65 120C82 105 92 119 109 111Q126 90 144 102Q155 91 174 98Q188 81 211 94Q229 83 248 96Q264 86 280 101Q299 92 311 106C330 94 351 111 361 129Q383 150 370 171Q381 189 363 202Q336 217 319 197C302 203 283 190 273 180Q244 185 226 169Q202 181 186 165Q163 177 147 158Q130 171 104 153Q78 158 65 141Q53 131 65 120Z",
+        glaze(127,94,288,195,"#fce4b3","#eac189","#ce996d","#af7461"), "#ad765c", 2.6);
+      ctx.save();
+      ctx.clip(body);
+      for (let i = 0; i < 37; i++) {
+        const x = 75 + (i % 13) * 24 + Math.sin(i * 6) * 8;
+        const y = 105 + Math.floor(i/13) * 46 + Math.cos(i * 5) * 12;
+        ellipse(x,y,15,10,glaze(x-7,y-6,x+7,y+8,"#f9daa47f","#b7726775"),"#ad79574f", .4);
+      }
+      ctx.restore();
+      shape("M124 118L138 139M185 153L202 132M226 107L245 134M275 158L288 141M327 121L342 152M343 186L352 157",
+        null, "#44877a9c", 3.2);
+      callout("이자", 213, 69, 218, 104);
+    }
+    const route = liver ? [[212,152],[286,156],[351,146],[432,131],[480,131]] :
+      [[103,135],[176,139],[244,134],[286,141],[346,152],[404,157],[480,143]];
+    line(route, liver ? "#768447" : "#758660", 10);
+    line(route, liver ? "#b4c481" : "#e3e5a8", 6);
+    flow(route, s.t * .55, fluid, 6, 3.8);
+    if (!liver) {
+      const contents = [[479,145],[476,169],[466,188],[463,213],[482,231]];
+      flow(contents, s.t * .41, fluid, 4, 3);
+      if (s.starch) {
+        const split = clamp((s.progress - .48) / .26) * 9;
+        const chain = Array.from({length: 4}, (_,i) => [474 - i*2, 156 + i*15 + (i < 2 ? -split : split)]);
+        chain.slice(1).forEach((point, i) => {
+          if (i !== 1 || split < 3) line([chain[i], point], gold, 2.7);
+        });
+        for (const [x,y] of chain) ellipse(x,y,5.5,5.5,"#f7c572","#925b2d");
+        callout(split < 3 ? "남은 녹말" : "짧아진 당 사슬", 408, 83, 474, 155, gold);
+      } else {
+        flow(contents, s.t * .36, "#edb267", 4, 5);
+      }
+    }
+    callout(liver ? "쓸개즙" : "이자관", 302, 236, 315, liver ? 151 : 148, fluid);
+    callout("십이지장", 453, 270, 470, 223);
+    if (liver) return "쓸개에 저장된 쓸개즙이 십이지장으로 흘러 지방이 작은 방울로 나뉘도록 돕습니다.";
+    if (s.starch) {
+      return s.progress < .48 ? "이자에서 나온 아밀레이스가 이자관을 지나 십이지장 안으로 들어갑니다." :
+        "십이지장에 도착한 이자 아밀레이스가 녹말을 더 작은 당 사슬과 엿당으로 나눕니다.";
+    }
+    return "소화 효소가 들어 있는 이자액이 이자관을 따라 십이지장으로 이동합니다.";
   }
 
   function colon(s) {
     shape("M95 220Q70 201 76 116Q75 75 133 73L371 73Q435 74 435 133L435 189Q435 221 388 226Q355 230 355 260", null, "#bd7966", 64);
-    shape("M95 220Q70 201 76 116Q75 75 133 73L371 73Q435 74 435 133L435 189Q435 221 388 226Q355 230 355 260", null, "#f7c6aa", 52);
+    shape("M95 220Q70 201 76 116Q75 75 133 73L371 73Q435 74 435 133L435 189Q435 221 388 226Q355 230 355 260", null, glaze(88,65,435,229,"#ffd7b5","#e5a698","#f5bc9f","#cb8281"), 52);
+    for (const x of [153, 194, 235, 276, 317, 358]) {
+      shape("M" + x + " 52q-14 20 0 39", null, "#a8697069", 4);
+      shape("M" + (x+4) + " 54q-11 19 0 36", null, "#ffd8ba", 2);
+    }
     const route = [[82,195],[78,120],[112,76],[207,73],[295,73],[385,78],[435,127],[435,196],[386,226],[356,256]];
     flow(route, s.t * .18, gold, 6, 7);
     for (const x of [160,233,304,377]) {
@@ -3990,11 +4270,12 @@ function createMechanismVisuals(ctx) {
     const removing = phase > .69;
     const level = removing ? 1 - (phase - .69) / .31 : phase / .69;
     shape("M127 41Q111 124 187 150M422 41Q436 124 359 150M276 201L276 265", null, "#db9c7c", 16);
-    const bag = shape("M192 123C223 103 335 104 364 123C395 165 349 214 279 225C203 215 162 173 192 123Z", "#fff3dd", "#b87869", 3);
+    const bag = shape("M192 123C223 103 335 104 364 123C395 165 349 214 279 225C203 215 162 173 192 123Z", glaze(213,115,343,218,"#fff5df","#f2cbaa","#db9d91"), "#b87869", 3);
     ctx.save();
     ctx.clip(bag);
     const water = 217 - 85 * level;
-    shape("M170 " + water + " Q228 " + (water - 6) + " 280 " + water + " T386 " + water + " L386 239H170Z", "#ebb844");
+    shape("M170 " + water + " Q228 " + (water - 6) + " 280 " + water + " T386 " + water + " L386 239H170Z", glaze(257,water,257,water+75,"#f9cd67","#df993d","#b56e32"));
+    shape("M170 " + water + " Q228 " + (water - 6) + " 280 " + water + " T386 " + water, null, "#ffebad", 2);
     ctx.restore();
     if (removing) {
       flow([[276,205],[276,235],[276,267]], s.t * .7, gold, 4, 5);
@@ -4047,7 +4328,7 @@ function createMechanismVisuals(ctx) {
   };
 
   return function drawMechanism(scene, width, height, state) {
-    ctx.fillStyle = "#f1f6f4";
+    ctx.fillStyle = glaze(0, 0, width, height, "#faf8f2", "#edf5f0", "#e5eeed");
     ctx.fillRect(0, 0, width, height);
     const scale = Math.min(width / 560, height / 300);
     ctx.save();
@@ -4100,6 +4381,10 @@ function launchFilm(data) {
     mouth: ["peristalsis"], stomach: ["stomachRate"]
   };
 
+  function isStarchStage(step) {
+    return step.starch || /녹말|전분|엿당|아밀레이스/.test(step.title);
+  }
+
   function showLearningTools(step) {
     observation.textContent = step.cue ? "관찰 포인트 · " + step.cue : "";
     observation.hidden = !step.cue;
@@ -4118,7 +4403,8 @@ function launchFilm(data) {
       }
     }
     studyControls.replaceChildren();
-    for (const key of (inputsByScene[step.scene] || [])) {
+    const inputs = isStarchStage(step) && step.scene === "mouth" ? [] : inputsByScene[step.scene] || [];
+    for (const key of inputs) {
       const [name, min, max] = inputSpecs[key];
       const box = document.createElement("label");
       const heading = document.createElement("span");
@@ -4211,8 +4497,9 @@ function launchFilm(data) {
         canvas.height = naturalH;
       }
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-      const {scene, seconds} = data.plan.steps[position];
-      const phase = drawMechanism(scene, w, h, {...state, progress: state.t / seconds});
+      const step = data.plan.steps[position];
+      const frameState = {...state, progress: state.t / step.seconds, starch: isStarchStage(step)};
+      const phase = drawMechanism(step.scene, w, h, frameState);
       if (phaseNote.textContent !== phase) phaseNote.textContent = phase;
     }
     requestAnimationFrame(draw);
