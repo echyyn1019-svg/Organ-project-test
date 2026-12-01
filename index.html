@@ -4173,7 +4173,7 @@ regenSimBtn.addEventListener("click", () => requestMechanism(lastSimTopic, lastS
     }
 
     function priorStudyQuestion(question) {
-      const refersBack = /^(?:그(?:럼|러면|렇다면|때|것|거|중|다음)|이(?:때|경우|과정|현상)|방금|위(?:의|에서)|왜(?:\s|[?？]*$)|더\s+(?:자세히|쉽게))/.test(question);
+      const refersBack = /^(?:그(?:럼|러면|렇다면|때|것|거|걸|중|다음|\s+(?:부분|과정|현상))|이(?:때|경우|거|걸|것|\s*(?:부분|과정|현상))|방금|위(?:의|에서)|왜(?:\s|[?？]*$)|더\s+(?:자세히|쉽게))/.test(question);
       if (!refersBack || matchingStudyOrgans(question).length || /소화계|순환계|호흡계|배설계/.test(question)) return "";
       const previous = pairedStudyReplies.get(messagesEl.lastElementChild);
       return previous?.priorQuestion || previous?.question || "";
