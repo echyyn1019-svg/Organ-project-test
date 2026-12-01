@@ -3543,149 +3543,6 @@ function bindOrganFocus(draw, state) {
     const rollupFocus = bindOrganFocus(rollupFocusCinema.drawFocus, simState);
 
 
-const filmScenes = {
-  integrated: ["4대 기관계의 연결", "영양소와 산소가 몸의 세포에 도착하는 경로를 살펴봅니다."],
-  gas: ["폐포와 조직의 기체 교환", "폐포에서는 산소가 혈액으로 들어가고, 조직에서는 산소가 혈액에서 세포 쪽으로 확산합니다."],
-  lungs: ["폐포에서 기체 교환", "적혈구가 혈관을 지나는 동안 산소와 이산화 탄소가 얇은 벽을 사이에 두고 반대 방향으로 확산합니다."],
-  vessels: ["조직 모세혈관의 물질 교환", "산소는 혈액에서 조직으로, 이산화 탄소는 조직에서 혈액으로 이동합니다."],
-  heart: ["심장의 펌프 작용", "심장이 이완할 때 혈액이 들어오고, 수축할 때 심실에서 혈액을 내보냅니다."],
-  valves: ["좌심방과 좌심실 사이의 판막", "이완기에는 승모판이 열려 혈액이 좌심실로 들어옵니다. 심실이 수축하면 승모판이 닫혀 좌심방으로의 역류를 막습니다."],
-  mouth: ["삼킴과 식도의 연동 운동", "입에서 삼킨 음식물은 식도의 근육 수축으로 위까지 이동합니다."],
-  stomach: ["위벽의 수축과 혼합", "위 근육이 수축과 이완을 반복하면서 음식물을 위액과 섞습니다."],
-  liver: ["간과 쓸개즙", "간이 만든 쓸개즙은 쓸개에 저장되었다가 소장으로 나옵니다."],
-  pancreas: ["이자액과 십이지장", "이자에서 나온 소화액이 이자관을 따라 십이지장으로 들어갑니다."],
-  small_intestine: ["소장 융털의 영양소 흡수", "포도당과 아미노산이 융털 상피를 지나 모세혈관에 들어갑니다."],
-  large_intestine: ["대장의 물 흡수", "대장은 남은 물과 전해질 일부를 흡수하면서 내용물을 이동시킵니다."],
-  renal_filter: ["사구체에서 여과", "작은 물질과 물은 보먼주머니로 이동하고 적혈구는 혈관에 남습니다."],
-  renal_exchange: ["세뇨관에서 재흡수와 분비", "필요한 물질은 혈액 쪽으로 돌아가고 일부 물질은 반대 방향으로 세뇨관에 들어갑니다."],
-  renal_water: ["집합관에서 수분 조절", "ADH가 증가하면 집합관에서 혈액으로 돌아오는 물이 더 많아집니다."],
-  bladder: ["소변 저장과 배출", "요관을 지나온 소변이 방광에 모였다가 요도로 나갑니다."]
-};
-
-const digestiveCirculation = {
-  title: "음식물이 영양소가 되어 온몸에 전달되기까지",
-  summary: "입·식도와 위는 음식물을 이동시키고 분해합니다. 소장이 흡수한 영양소는 혈액에 들어가고, 심장은 그 혈액을 온몸으로 보냅니다.",
-  path: ["입·식도", "위", "소장 융털", "간문맥·간", "심장·온몸"],
-  steps: [
-    {
-      scene: "mouth", title: "입·식도 · 씹기와 이동", seconds: 8, pathIndex: 0,
-      caption: "이가 음식물을 잘게 부수고 침이 음식물과 섞입니다. 침의 아밀레이스는 녹말 분해를 시작합니다. 삼킨 음식물 뒤쪽의 식도 근육이 수축하고 앞쪽은 이완하면서 음식물이 위로 이동합니다.",
-      middleCaption: "입에서 잘게 씹은 음식은 침과 섞입니다. 삼킨 음식 뒤쪽의 식도 근육이 오므라들면서 음식이 위로 밀려 내려갑니다.",
-      cue: "음식 덩어리의 뒤쪽 식도 근육이 오므라드는 위치를 따라가 보세요."
-    },
-    {
-      scene: "stomach", title: "위 · 섞기와 분해", seconds: 8, pathIndex: 1,
-      caption: "위벽이 반복해서 수축하면 음식물이 위액과 섞입니다. 위액의 펩신은 단백질 분해를 시작하고, 섞인 내용물은 조금씩 소장으로 이동합니다.",
-      middleCaption: "위의 근육이 오므라들었다가 펴지면서 음식과 위액을 섞습니다. 위액이 음식 속 단백질을 분해하기 시작하고, 섞인 내용물이 조금씩 소장으로 이동합니다.",
-      cue: "위벽이 움직일 때 음식물이 어떻게 섞이는지 비교하세요."
-    },
-    {
-      scene: "small_intestine", title: "소장 · 혈액으로 흡수", seconds: 8, pathIndex: 2,
-      caption: "소장에서 분해된 포도당과 아미노산은 융털의 상피를 통과해 모세혈관으로 들어갑니다. 이 혈액은 간문맥을 따라 먼저 간에 도착합니다.",
-      middleCaption: "소장 안에는 융털이라는 작은 돌기가 있습니다. 잘게 분해된 영양소가 융털 속 혈관에 들어가고, 혈액을 따라 먼저 간에 도착합니다.",
-      cue: "영양소를 나타내는 작은 입자가 융털 표면을 지나 모세혈관 속으로 이동하는 방향을 확인하세요.",
-      visual: { nodes: ["소장 속 포도당·아미노산", "융털의 모세혈관", "간문맥", "간"] }
-    },
-    {
-      scene: "heart", title: "심장 · 온몸으로 운반", seconds: 8, pathIndex: 4,
-      caption: "간을 지난 혈액은 간정맥을 거쳐 심장으로 돌아옵니다. 우심장은 혈액을 폐로 보내고, 폐를 거쳐 좌심장에 돌아온 혈액은 온몸의 조직으로 나갑니다. 영양소가 든 혈액을 운반하는 힘은 심장의 펌프 작용에서 나옵니다.",
-      middleCaption: "간을 지난 혈액은 심장으로 돌아옵니다. 심장은 혈액을 폐로 보냈다가, 폐에서 돌아온 혈액을 몸 곳곳에 보냅니다. 이 혈액이 영양소를 운반합니다.",
-      cue: "심장으로 들어오는 혈액과 동맥으로 나가는 혈액의 방향을 비교하세요.",
-      visual: { nodes: ["간정맥을 거친 혈액", "우심장", "폐", "좌심장", "온몸의 조직"] }
-    }
-  ]
-};
-
-const starchDigestion = {
-  title: "녹말이 포도당이 되기까지",
-  summary: "침과 이자의 아밀레이스가 녹말을 잘게 나눕니다. 소장 표면의 효소가 엿당을 포도당으로 분해하면 포도당이 혈액으로 흡수됩니다.",
-  path: ["입", "위", "이자·십이지장", "소장 융털"],
-  steps: [
-    {
-      scene: "mouth", starch: true, title: "입에서 녹말 분해 시작", seconds: 8, pathIndex: 0,
-      caption: "씹는 동안 음식물이 침과 섞입니다. 침 아밀레이스가 녹말 사슬의 일부 결합을 물을 이용해 끊어 짧은 당 사슬과 엿당을 만듭니다.",
-      middleCaption: "음식을 씹으면 침이 섞입니다. 침에 든 아밀레이스가 긴 녹말 사슬을 더 짧은 조각으로 자릅니다.",
-      cue: "확대 장면에서 긴 사슬이 짧은 사슬로 나뉘는 순간을 보세요."
-    },
-    {
-      scene: "stomach", starch: true, title: "위에서 녹말 분해가 줄어드는 이유", seconds: 8, pathIndex: 1,
-      caption: "위벽이 수축하면서 내용물이 산성 위액과 섞입니다. 산성 환경에서 침 아밀레이스의 활성이 낮아져 녹말 분해 속도가 떨어집니다.",
-      middleCaption: "위가 음식물과 위액을 섞습니다. 산성인 위액에 노출되면 침에 있던 아밀레이스가 잘 작용하지 못합니다.",
-      cue: "위벽이 움직일 때 음식물과 위액이 닿는 부분을 찾아보세요."
-    },
-    {
-      scene: "pancreas", starch: true, title: "이자 아밀레이스가 십이지장에 도착", seconds: 8, pathIndex: 2,
-      caption: "이자가 분비한 아밀레이스는 이자관을 지나 소장의 첫 부분인 십이지장으로 들어갑니다. 남은 녹말 사슬이 더 짧은 당 사슬과 엿당으로 분해됩니다.",
-      middleCaption: "이자가 내보낸 아밀레이스가 이자관을 지나 소장에 도착합니다. 소장에서는 남아 있는 녹말이 더 작은 조각으로 나뉩니다.",
-      cue: "효소가 이자관을 지나 음식물과 만나는 지점을 찾으세요."
-    },
-    {
-      scene: "small_intestine", starch: true, title: "엿당을 포도당으로 분해하고 흡수", seconds: 8, pathIndex: 3,
-      caption: "소장 상피 표면의 엿당 분해 효소가 엿당을 두 개의 포도당으로 나눕니다. 포도당은 융털 상피를 지나 모세혈관에 들어가고, 간문맥을 따라 간으로 이동합니다.",
-      middleCaption: "소장 표면에서 엿당이 두 개의 포도당으로 나뉩니다. 포도당이 융털 속 혈관에 흡수되어 간으로 갑니다.",
-      cue: "짝을 이룬 엿당이 분리된 뒤 포도당이 융털 안으로 이동하는 방향을 보세요."
-    }
-  ]
-};
-
-const sceneObservation = {
-  integrated: "영양소·산소·요소가 각각 어디에서 출발해 어디로 도착하는지 구분하세요.",
-  gas: "폐포와 조직에서 산소가 이동하는 방향을 비교하세요.",
-  lungs: "폐포와 혈관 사이의 얇은 경계를 기준으로 산소와 이산화 탄소의 이동 방향을 비교하세요.",
-  vessels: "모세혈관에서 주변 조직으로 나가는 산소와 혈액으로 들어가는 이산화 탄소를 따라가 보세요.",
-  heart: "심장이 이완할 때와 수축할 때 혈액이 들어오고 나가는 방향을 비교하세요.",
-  valves: "심실이 이완할 때와 수축할 때를 번갈아 보며 승모판의 열림과 닫힘을 비교하세요.",
-  mouth: "음식 덩어리와 뒤쪽 수축 부위가 어디로 움직이는지 보세요.",
-  stomach: "위벽이 움직이는 동안 음식물이 어떻게 섞이는지 보세요.",
-  liver: "쓸개에서 십이지장으로 이동하는 쓸개즙의 경로를 따라가 보세요.",
-  pancreas: "소화액이 이자에서 십이지장으로 도달하는 통로를 찾아보세요.",
-  small_intestine: "영양소 입자가 융털 표면을 지나 모세혈관으로 들어가는 방향을 보세요.",
-  large_intestine: "대장 안의 내용물과 대장 밖으로 흡수되는 물의 경로를 비교하세요.",
-  renal_filter: "작은 물질이 보먼주머니 쪽으로 이동할 때 적혈구가 어디에 남는지 보세요.",
-  renal_exchange: "세뇨관에서 혈액 쪽으로 돌아가는 물질과 세뇨관 안으로 들어오는 물질의 방향을 비교하세요.",
-  renal_water: "집합관에서 물이 혈액 쪽으로 이동하는 경로를 따라가 보세요.",
-  bladder: "방광이 차는 때와 비워지는 때에 소변이 지나가는 통로를 구분하세요."
-};
-
-
-function exampleFilm(topic) {
-  const starch = /(?:녹말|전분|starch).*?(?:분해|소화|이동|아밀레이스|digest)/i.test(topic);
-  const focusedQuestion = /비교|[^가-힣]pH|활성\s*변화|온도|억제제|실험/i.test(topic);
-  if (starch && !focusedQuestion) return {matched: true, plan: starchDigestion};
-  const digestion = /입(?:[과·\s]|$)|식도|삼킴|삼키|위벽|위액|위[의·\s]|소장|소화|digestion|esophagus|stomach/i.test(topic);
-  const circulation = /심장|순환|혈액|heart|circulat/i.test(topic);
-  const wholeBodyExercise = /격렬한?\s*운동|달리기|운동\s*(?:시|할 때|강도)/i.test(topic) && /기관계|소화|배설|호흡/i.test(topic);
-  if (digestion && circulation && !wholeBodyExercise) return { matched: true, plan: digestiveCirculation };
-  const families = [
-    [/격렬한?\s*운동|달리기|운동\s*(?:시|할 때|강도)/i, ["integrated", "gas", "renal_filter"], "운동 중 4대 기관계의 상호작용"],
-    [/ADH|항이뇨|집합관|수분 조절/i, ["renal_water", "renal_exchange"], "집합관에서 물 조절"],
-    [/콩팥|신장|네프론|사구체|세뇨관|여과|재흡수|소변 생성|kidney|nephron/i, ["renal_filter", "renal_exchange", "renal_water"], "네프론이 만드는 소변"],
-    [/판막|승모판|역류|valve/i, ["valves", "heart"], "심장 박동과 판막"],
-    [/소장|융털|villi|villus/i, ["small_intestine", "integrated"], "소장 융털에서 영양소 흡수"],
-    [/대장|colon/i, ["large_intestine"], "대장에서 물 흡수"],
-    [/십이지장|이자|췌장|pancreas/i, ["pancreas", "small_intestine"], "이자액과 소장의 소화"],
-    [/쓸개|담즙|간문맥|^간[은이가\s]|liver/i, ["liver", "small_intestine"], "간과 소장의 상호작용"],
-    [/방광|배뇨|bladder/i, ["bladder", "renal_water"], "소변의 저장과 배출"],
-    [/식도|삼키|삼킴|esophagus/i, ["mouth", "stomach"], "음식물이 위에 도달하는 과정"],
-    [/위벽|위액|펩신|stomach|^위[는가\s]/i, ["stomach", "small_intestine"], "위에서 음식물 소화"],
-    [/기체|폐포|산소|이산화|호흡|alveol|lung/i, ["lungs", "gas", "vessels"], "폐에서 몸의 세포까지 기체 교환"],
-    [/심장|혈액|순환|혈관|heart|blood/i, ["heart", "vessels", "integrated"], "심장과 혈액 순환"],
-    [/기관계|세포 호흡|운동|영양소|system/i, ["integrated", "gas", "renal_filter"], "4대 기관계가 함께 작용하는 과정"]
-  ];
-  const matched = families.find(([pattern]) => pattern.test(topic));
-  const scenes = matched ? matched[1] : ["integrated", "gas", "renal_filter"];
-  const title = matched ? matched[2] : "인체 4대 기관계 개요";
-  return {
-    matched: Boolean(matched),
-    plan: {
-      title,
-      steps: scenes.map(scene => ({
-        scene, title: filmScenes[scene][0], caption: filmScenes[scene][1], cue: sceneObservation[scene], seconds: 8
-      }))
-    }
-  };
-}
-
 function safeFilmJson(data) {
   return JSON.stringify(data).replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
 }
@@ -3693,147 +3550,147 @@ function safeFilmJson(data) {
 const animationDecoderSource = "/*!\nBundled GIF decoder: gifuct-js 2.1.2 and js-binary-schema-parser (MIT).\n\nThe MIT License (MIT)\r\n\r\nCopyright (c) 2015 Matt Way\r\n\r\nPermission is hereby granted, free of charge, to any person obtaining a copy\r\nof this software and associated documentation files (the \"Software\"), to deal\r\nin the Software without restriction, including without limitation the rights\r\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\r\ncopies of the Software, and to permit persons to whom the Software is\r\nfurnished to do so, subject to the following conditions:\r\n\r\nThe above copyright notice and this permission notice shall be included in all\r\ncopies or substantial portions of the Software.\r\n\r\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\r\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\r\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\r\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\r\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\r\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\r\nSOFTWARE.\n\nThe MIT License (MIT)\r\n\r\nCopyright (c) 2015 Matt Way\r\n\r\nPermission is hereby granted, free of charge, to any person obtaining a copy\r\nof this software and associated documentation files (the \"Software\"), to deal\r\nin the Software without restriction, including without limitation the rights\r\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\r\ncopies of the Software, and to permit persons to whom the Software is\r\nfurnished to do so, subject to the following conditions:\r\n\r\nThe above copyright notice and this permission notice shall be included in all\r\ncopies or substantial portions of the Software.\r\n\r\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\r\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\r\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\r\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\r\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\r\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\r\nSOFTWARE.\n*/\n\"use strict\";var GifDecoder=(()=>{var _=(n,e)=>()=>(e||n((e={exports:{}}).exports,e),e.exports);var D=_(y=>{\"use strict\";Object.defineProperty(y,\"__esModule\",{value:!0});y.loop=y.conditional=y.parse=void 0;var J=function n(e,r){var t=arguments.length>2&&arguments[2]!==void 0?arguments[2]:{},a=arguments.length>3&&arguments[3]!==void 0?arguments[3]:t;if(Array.isArray(r))r.forEach(function(s){return n(e,s,t,a)});else if(typeof r==\"function\")r(e,t,a,n);else{var i=Object.keys(r)[0];Array.isArray(r[i])?(a[i]={},n(e,r[i],t,a[i])):a[i]=r[i](e,t,a,n)}return t};y.parse=J;var L=function(e,r){return function(t,a,i,s){r(t,a,i)&&s(t,e,a,i)}};y.conditional=L;var N=function(e,r){return function(t,a,i,s){for(var d=[],u=t.pos;r(t,a,i);){var l={};if(s(t,e,a,l),t.pos===u)break;u=t.pos,d.push(l)}return d}};y.loop=N});var G=_(f=>{\"use strict\";Object.defineProperty(f,\"__esModule\",{value:!0});f.readBits=f.readArray=f.readUnsigned=f.readString=f.peekBytes=f.readBytes=f.peekByte=f.readByte=f.buildStream=void 0;var Q=function(e){return{data:e,pos:0}};f.buildStream=Q;var E=function(){return function(e){return e.data[e.pos++]}};f.readByte=E;var V=function(){var e=arguments.length>0&&arguments[0]!==void 0?arguments[0]:0;return function(r){return r.data[r.pos+e]}};f.peekByte=V;var C=function(e){return function(r){return r.data.subarray(r.pos,r.pos+=e)}};f.readBytes=C;var W=function(e){return function(r){return r.data.subarray(r.pos,r.pos+e)}};f.peekBytes=W;var Y=function(e){return function(r){return Array.from(C(e)(r)).map(function(t){return String.fromCharCode(t)}).join(\"\")}};f.readString=Y;var $=function(e){return function(r){var t=C(2)(r);return e?(t[1]\u003c\u003c8)+t[0]:(t[0]\u003c\u003c8)+t[1]}};f.readUnsigned=$;var ee=function(e,r){return function(t,a,i){for(var s=typeof r==\"function\"?r(t,a,i):r,d=C(e),u=new Array(s),l=0;l\u003cs;l++)u[l]=d(t);return u}};f.readArray=ee;var re=function(e,r,t){for(var a=0,i=0;i\u003ct;i++)a+=e[r+i]&&Math.pow(2,t-i-1);return a},te=function(e){return function(r){for(var t=E()(r),a=new Array(8),i=0;i\u003c8;i++)a[7-i]=!!(t&1\u003c\u003ci);return Object.keys(e).reduce(function(s,d){var u=e[d];return u.length?s[d]=re(a,u.index,u.length):s[d]=a[u.index],s},{})}};f.readBits=te});var R=_(M=>{\"use strict\";Object.defineProperty(M,\"__esModule\",{value:!0});M.default=void 0;var x=D(),o=G(),I={blocks:function(e){for(var r=0,t=[],a=e.data.length,i=0,s=(0,o.readByte)()(e);s!==r&&s;s=(0,o.readByte)()(e)){if(e.pos+s>=a){var d=a-e.pos;t.push((0,o.readBytes)(d)(e)),i+=d;break}t.push((0,o.readBytes)(s)(e)),i+=s}for(var u=new Uint8Array(i),l=0,p=0;p\u003ct.length;p++)u.set(t[p],l),l+=t[p].length;return u}},ne=(0,x.conditional)({gce:[{codes:(0,o.readBytes)(2)},{byteSize:(0,o.readByte)()},{extras:(0,o.readBits)({future:{index:0,length:3},disposal:{index:3,length:3},userInput:{index:6},transparentColorGiven:{index:7}})},{delay:(0,o.readUnsigned)(!0)},{transparentColorIndex:(0,o.readByte)()},{terminator:(0,o.readByte)()}]},function(n){var e=(0,o.peekBytes)(2)(n);return e[0]===33&&e[1]===249}),ae=(0,x.conditional)({image:[{code:(0,o.readByte)()},{descriptor:[{left:(0,o.readUnsigned)(!0)},{top:(0,o.readUnsigned)(!0)},{width:(0,o.readUnsigned)(!0)},{height:(0,o.readUnsigned)(!0)},{lct:(0,o.readBits)({exists:{index:0},interlaced:{index:1},sort:{index:2},future:{index:3,length:2},size:{index:5,length:3}})}]},(0,x.conditional)({lct:(0,o.readArray)(3,function(n,e,r){return Math.pow(2,r.descriptor.lct.size+1)})},function(n,e,r){return r.descriptor.lct.exists}),{data:[{minCodeSize:(0,o.readByte)()},I]}]},function(n){return(0,o.peekByte)()(n)===44}),ie=(0,x.conditional)({text:[{codes:(0,o.readBytes)(2)},{blockSize:(0,o.readByte)()},{preData:function(e,r,t){return(0,o.readBytes)(t.text.blockSize)(e)}},I]},function(n){var e=(0,o.peekBytes)(2)(n);return e[0]===33&&e[1]===1}),oe=(0,x.conditional)({application:[{codes:(0,o.readBytes)(2)},{blockSize:(0,o.readByte)()},{id:function(e,r,t){return(0,o.readString)(t.blockSize)(e)}},I]},function(n){var e=(0,o.peekBytes)(2)(n);return e[0]===33&&e[1]===255}),de=(0,x.conditional)({comment:[{codes:(0,o.readBytes)(2)},I]},function(n){var e=(0,o.peekBytes)(2)(n);return e[0]===33&&e[1]===254}),se=[{header:[{signature:(0,o.readString)(3)},{version:(0,o.readString)(3)}]},{lsd:[{width:(0,o.readUnsigned)(!0)},{height:(0,o.readUnsigned)(!0)},{gct:(0,o.readBits)({exists:{index:0},resolution:{index:1,length:3},sort:{index:4},size:{index:5,length:3}})},{backgroundColorIndex:(0,o.readByte)()},{pixelAspectRatio:(0,o.readByte)()}]},(0,x.conditional)({gct:(0,o.readArray)(3,function(n,e){return Math.pow(2,e.lsd.gct.size+1)})},function(n,e){return e.lsd.gct.exists}),{frames:(0,x.loop)([ne,oe,de,ae,ie],function(n){var e=(0,o.peekByte)()(n);return e===33||e===44})}],ue=se;M.default=ue});var K=_(F=>{\"use strict\";Object.defineProperty(F,\"__esModule\",{value:!0});F.deinterlace=void 0;var ce=function(e,r){for(var t=new Array(e.length),a=e.length/r,i=function(A,v){var c=e.slice(v*r,(v+1)*r);t.splice.apply(t,[A*r,r].concat(c))},s=[0,4,2,1],d=[8,8,4,2],u=0,l=0;l\u003c4;l++)for(var p=s[l];p\u003ca;p+=d[l])i(p,u),u++;return t};F.deinterlace=ce});var X=_(q=>{\"use strict\";Object.defineProperty(q,\"__esModule\",{value:!0});q.lzw=void 0;var le=function(e,r,t){var a=4096,i=-1,s=t,d,u,l,p,j,A,v,m,c,h,w,z,b,g,U,P,T=new Array(t),O=new Array(a),S=new Array(a),k=new Array(a+1);for(z=e,u=1\u003c\u003cz,j=u+1,d=u+2,v=i,p=z+1,l=(1\u003c\u003cp)-1,c=0;c\u003cu;c++)O[c]=0,S[c]=c;var w,m,H,b,g,P,U;for(w=m=H=b=g=P=U=0,h=0;h\u003cs;){if(g===0){if(m\u003cp){w+=r[U]\u003c\u003cm,m+=8,U++;continue}if(c=w&l,w>>=p,m-=p,c>d||c==j)break;if(c==u){p=z+1,l=(1\u003c\u003cp)-1,d=u+2,v=i;continue}if(v==i){k[g++]=S[c],v=c,b=c;continue}for(A=c,c==d&&(k[g++]=b,c=v);c>u;)k[g++]=S[c],c=O[c];b=S[c]&255,k[g++]=b,d\u003ca&&(O[d]=v,S[d]=b,d++,(d&l)===0&&d\u003ca&&(p++,l+=d)),v=A}g--,T[P++]=k[g],h++}for(h=P;h\u003cs;h++)T[h]=0;return T};q.lzw=le});var me=_(B=>{Object.defineProperty(B,\"__esModule\",{value:!0});B.decompressFrames=B.decompressFrame=B.parseGIF=void 0;var fe=xe(R()),pe=D(),ve=G(),ge=K(),ye=X();function xe(n){return n&&n.__esModule?n:{default:n}}var Be=function(e){var r=new Uint8Array(e);return(0,pe.parse)((0,ve.buildStream)(r),fe.default)};B.parseGIF=Be;var he=function(e){for(var r=e.pixels.length,t=new Uint8ClampedArray(r*4),a=0;a\u003cr;a++){var i=a*4,s=e.pixels[a],d=e.colorTable[s]||[0,0,0];t[i]=d[0],t[i+1]=d[1],t[i+2]=d[2],t[i+3]=s!==e.transparentIndex?255:0}return t},Z=function(e,r,t){if(!e.image){console.warn(\"gif frame does not have associated image.\");return}var a=e.image,i=a.descriptor.width*a.descriptor.height,s=(0,ye.lzw)(a.data.minCodeSize,a.data.blocks,i);a.descriptor.lct.interlaced&&(s=(0,ge.deinterlace)(s,a.descriptor.width));var d={pixels:s,dims:{top:e.image.descriptor.top,left:e.image.descriptor.left,width:e.image.descriptor.width,height:e.image.descriptor.height}};return a.descriptor.lct&&a.descriptor.lct.exists?d.colorTable=a.lct:d.colorTable=r,e.gce&&(d.delay=(e.gce.delay||10)*10,d.disposalType=e.gce.extras.disposal,e.gce.extras.transparentColorGiven&&(d.transparentIndex=e.gce.transparentColorIndex)),t&&(d.patch=he(d)),d};B.decompressFrame=Z;var be=function(e,r){return e.frames.filter(function(t){return t.image}).map(function(t){return Z(t,e.gct,r)})};B.decompressFrames=be});return me();})();\nfunction inspectGif(bytes) {\n  const maxPixels = 10_500_000;\n  const fail = () => { throw new Error(\"온전한 GIF 애니메이션을 읽지 못했습니다.\"); };\n  if (!(bytes instanceof Uint8Array) || bytes.length \u003c 14 || bytes.length > 8 * 1024 * 1024) fail();\n  const signature = String.fromCharCode(...bytes.subarray(0, 6));\n  if (signature !== \"GIF87a\" && signature !== \"GIF89a\") fail();\n  const u16 = p => bytes[p] + bytes[p + 1] * 256;\n  const width = u16(6), height = u16(8);\n  if (!width || !height || width > 1600 || height > 1600) fail();\n  const globalTable = bytes[10] & 128 ? 3 * (2 \u003c\u003c (bytes[10] & 7)) : 0;\n  let pos = 13 + globalTable;\n  let frames = 0;\n\n  function blocks() {\n    while (pos \u003c bytes.length) {\n      const size = bytes[pos++];\n      if (size === 0) return;\n      if (pos + size > bytes.length) fail();\n      pos += size;\n    }\n    fail();\n  }\n\n  while (pos \u003c bytes.length) {\n    const tag = bytes[pos++];\n    if (tag === 0x3b) {\n      if (frames \u003c 2) throw new Error(\"움직이는 프레임이 포함된 결과를 받지 못했습니다.\");\n      const paletteIndex = bytes[11] * 3;\n      const background = paletteIndex + 2 \u003c globalTable\n        ? [bytes[13 + paletteIndex], bytes[14 + paletteIndex], bytes[15 + paletteIndex], 255]\n        : [0, 0, 0, 0];\n      return { width, height, frames, background };\n    }\n    if (tag === 0x21) {\n      pos += 1;\n      blocks();\n      continue;\n    }\n    if (tag !== 0x2c || pos + 9 >= bytes.length) fail();\n    const left = u16(pos), top = u16(pos + 2), w = u16(pos + 4), h = u16(pos + 6);\n    const flags = bytes[pos + 8];\n    if (!w || !h || left + w > width || top + h > height) fail();\n    frames += 1;\n    if (frames > 16 || width * height * frames > maxPixels) {\n      throw new Error(\"생성된 애니메이션의 프레임 크기가 너무 큽니다.\");\n    }\n    pos += 9 + (flags & 128 ? 3 * (2 \u003c\u003c (flags & 7)) : 0);\n    const codeSize = bytes[pos++];\n    if (!(codeSize >= 2 && codeSize \u003c= 8)) fail();\n    blocks();\n  }\n  fail();\n}\n\nfunction decodeGifAnimation(bytes, collect = false) {\n  const info = inspectGif(bytes);\n  const gif = GifDecoder.parseGIF(bytes);\n  const raw = gif.frames.filter(frame => frame.image);\n  if (raw.length !== info.frames) throw new Error(\"서버가 반환한 애니메이션의 프레임 정보가 올바르지 않습니다.\");\n\n  const { width, height, background } = info;\n  const surface = new Uint32Array(width * height);\n  const transparent = raw.some(frame => frame.gce?.extras?.transparentColorGiven);\n  const fillColor = transparent ? 0 : new Uint32Array(Uint8Array.from(background).buffer)[0];\n  surface.fill(fillColor);\n  const frames = [];\n  let first;\n  let moved = false;\n  let duration = 0;\n  let prior;\n\n  for (const input of raw) {\n    if (prior?.disposal === 3) {\n      surface.set(prior.snapshot);\n    } else if (prior?.disposal === 2) {\n      const { left, top, width: pw, height: ph } = prior.dims;\n      for (let y = top; y \u003c top + ph; y++) surface.fill(fillColor, y * width + left, y * width + left + pw);\n    }\n    const frame = GifDecoder.decompressFrame(input, gif.gct, true);\n    const { left, top, width: w, height: h } = frame.dims;\n    if (frame.patch.byteLength !== w * h * 4) throw new Error(\"애니메이션 프레임을 해석할 수 없습니다.\");\n    const snapshot = frame.disposalType === 3 ? surface.slice() : null;\n    const pixels = new Uint32Array(frame.patch.buffer, frame.patch.byteOffset, frame.patch.byteLength / 4);\n    for (let y = 0; y \u003c h; y++) {\n      const to = (top + y) * width + left;\n      const from = y * w;\n      for (let x = 0; x \u003c w; x++) {\n        if (frame.patch[(from + x) * 4 + 3]) surface[to + x] = pixels[from + x];\n      }\n    }\n    const delay = Math.max(20, Math.min(2000, frame.delay || 100));\n    duration += delay;\n    if (!first) first = surface.slice();\n    else if (!moved) moved = surface.some((pixel, index) => pixel !== first[index]);\n    if (collect) frames.push({ pixels: new Uint8ClampedArray(surface.slice().buffer), end: duration });\n    prior = { dims: frame.dims, disposal: frame.disposalType, snapshot };\n  }\n  if (!moved) throw new Error(\"프레임에서 움직임이 확인되지 않았습니다. 새 애니메이션 생성을 다시 시도해 주세요.\");\n  return { width, height, frameCount: info.frames, duration, frames };\n}";
 
 function launchFilm(data) {
+  const {plan, clip} = data;
   const canvas = document.getElementById("film");
-  const ctx = canvas.getContext("2d");
-  const description = document.getElementById("description");
-  const chapter = document.getElementById("chapter");
   const play = document.getElementById("play");
   const restart = document.getElementById("restart");
-  const tabs = document.getElementById("steps");
-  const timeline = document.getElementById("progress");
   const speed = document.getElementById("speed");
-  const playbackError = document.getElementById("playbackError");
-  const route = document.getElementById("route");
-  const stepNumber = document.getElementById("stepNumber");
-  const observation = document.getElementById("observation");
-  const conceptChain = document.getElementById("conceptChain");
-  let position = 0;
+  const timeline = document.getElementById("progress");
+  const clock = document.getElementById("clock");
+  const legend = document.getElementById("materials");
+  const sequence = document.getElementById("sequence");
+  const concepts = document.getElementById("concepts");
+
+  document.getElementById("title").textContent = plan.title;
+  document.getElementById("source").textContent = data.source;
+  document.getElementById("description").textContent = plan.explanation;
+  canvas.setAttribute("aria-label", plan.title + " 애니메이션");
+
+  const materialLabels = clip.materials.map(material => {
+    const tag = document.createElement("li");
+    const swatch = document.createElement("span");
+    swatch.className = "material-color";
+    swatch.style.backgroundColor = material.color;
+    swatch.setAttribute("aria-hidden", "true");
+    tag.title = material.role;
+    tag.append(swatch, material.name);
+    legend.append(tag);
+    return tag;
+  });
+  legend.hidden = !materialLabels.length;
+
+  for (const concept of plan.concepts) {
+    const name = document.createElement("dt");
+    name.textContent = concept.name;
+    const meaning = document.createElement("dd");
+    meaning.textContent = concept.meaning;
+    const entry = document.createElement("div");
+    entry.append(name, meaning);
+    concepts.append(entry);
+  }
+
+  function report(ready) {
+    if (parent !== window) parent.postMessage({kind: "organ-animation-playback", requestId: data.requestId, ready}, "*");
+  }
+
+  let decoded;
+  const ctx = canvas.getContext("2d");
+  try {
+    const raw = atob(clip.animation.split(",", 2)[1]);
+    decoded = decodeGifAnimation(Uint8Array.from(raw, char => char.charCodeAt(0)), true);
+    if (!ctx) throw new Error();
+  } catch {
+    document.getElementById("projection").hidden = true;
+    document.getElementById("playbackError").hidden = false;
+    play.disabled = restart.disabled = speed.disabled = timeline.disabled = true;
+    report(false);
+    return;
+  }
+  canvas.width = decoded.width;
+  canvas.height = decoded.height;
+
+  const stretch = Math.max(1, 18_000 / decoded.duration);
+  let scaledEnd = 0;
+  let playbackEnd = 0;
+  const frames = decoded.frames.map(frame => {
+    const end = Math.ceil(frame.end * stretch);
+    playbackEnd += Math.max(450, end - scaledEnd);
+    scaledEnd = end;
+    return {image: new ImageData(frame.pixels, decoded.width, decoded.height), end: playbackEnd};
+  });
+  const duration = playbackEnd;
+  timeline.max = String(duration);
+
   let elapsed = 0;
-  let stageMs = 0;
-  let animation;
   let playing = false;
   let previous;
-  let painted = -1;
   let pending;
+  let painted = -1;
+  let shownPhase = -1;
 
-  document.getElementById("title").textContent = data.plan.title;
-  document.getElementById("source").textContent = data.source;
-  const summary = document.getElementById("summary");
-  summary.textContent = data.plan.summary || "";
-  summary.hidden = !data.plan.summary;
-  const routeLabels = (data.plan.path || []).map(name => {
-    const item = document.createElement("li");
-    item.textContent = name;
-    route.append(item);
-    return item;
-  });
-  route.hidden = !routeLabels.length;
-  const buttons = data.plan.steps.map((step, index) => {
+  const observationButtons = plan.sequence.map((moment, index) => {
+    const entry = document.createElement("li");
     const button = document.createElement("button");
     button.type = "button";
-    button.textContent = step.title;
+    const label = document.createElement("strong");
+    label.textContent = moment.title;
+    const text = document.createElement("span");
+    text.textContent = moment.observation;
+    button.append(label, text);
     button.addEventListener("click", () => {
-      pause();
-      choose(index);
+      const firstFrame = Math.ceil(index * frames.length / plan.sequence.length);
+      seek(frames[firstFrame - 1]?.end || 0);
     });
-    tabs.append(button);
+    entry.append(button);
+    sequence.append(entry);
     return button;
   });
 
-  function paint() {
-    // Repeat the clip during a stage so the learner can read while watching.
-    const clipTime = elapsed >= stageMs ? animation.duration - 1 : elapsed % animation.duration;
-    const index = animation.frames.findIndex(frame => clipTime < frame.end);
-    if (painted === index) return;
-    ctx.putImageData(animation.frames[index].image, 0, 0);
-    painted = index;
+  function timeText(ms) {
+    const seconds = Math.floor(ms / 1000);
+    return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
   }
 
-  function updatePlay() {
-    play.textContent = playing ? "일시정지" : "재생";
+  function paint() {
+    const index = elapsed >= duration ? frames.length - 1 : frames.findIndex(frame => elapsed < frame.end);
+    if (index !== painted) {
+      ctx.putImageData(frames[index].image, 0, 0);
+      painted = index;
+    }
+    const phase = Math.floor(index * plan.sequence.length / frames.length);
+    if (phase !== shownPhase) {
+      observationButtons[shownPhase]?.removeAttribute("aria-current");
+      observationButtons[phase].setAttribute("aria-current", "step");
+      const active = plan.sequence[phase].materials;
+      materialLabels.forEach((tag, i) => { tag.dataset.active = String(active.includes(clip.materials[i].name)); });
+      shownPhase = phase;
+    }
+    timeline.value = String(Math.round(elapsed));
+    const time = timeText(elapsed) + " / " + timeText(duration);
+    if (clock.value !== time) clock.value = time;
+    timeline.setAttribute("aria-valuetext", time + " · " + plan.sequence[phase].title);
   }
 
   function pause() {
     playing = false;
     previous = undefined;
     cancelAnimationFrame(pending);
-    updatePlay();
+    play.textContent = "재생";
   }
 
-  function choose(index) {
-    const step = data.plan.steps[index];
-    position = index;
-    elapsed = 0;
-    painted = -1;
-    animation = null;
-    canvas.setAttribute("aria-label", step.title + " GPT Image 애니메이션");
-    stepNumber.textContent = "단계 " + (index + 1) + " / " + data.plan.steps.length;
-    chapter.textContent = step.title;
-    description.textContent = data.level === "middle" && step.middleCaption ? step.middleCaption : step.caption;
-    observation.textContent = step.cue || "";
-    document.getElementById("observationCard").hidden = !step.cue;
-    routeLabels.forEach((item, routeIndex) => {
-      if (routeIndex === step.pathIndex) item.setAttribute("aria-current", "step");
-      else item.removeAttribute("aria-current");
-    });
-    conceptChain.replaceChildren();
-    conceptChain.hidden = !step.visual;
-    for (const [i, name] of (step.visual?.nodes || []).entries()) {
-      const item = document.createElement("li");
-      item.textContent = name;
-      if (step.visual.links?.[i]) {
-        const note = document.createElement("small");
-        note.textContent = step.visual.links[i];
-        item.append(note);
-      }
-      conceptChain.append(item);
-    }
-    buttons.forEach((button, i) => button.setAttribute("aria-pressed", String(i === index)));
-    timeline.value = "0";
-    try {
-      const raw = atob(data.clips[index].animation.split(",", 2)[1]);
-      const decoded = decodeGifAnimation(Uint8Array.from(raw, char => char.charCodeAt(0)), true);
-      canvas.width = decoded.width;
-      canvas.height = decoded.height;
-      animation = {
-        duration: decoded.duration,
-        frames: decoded.frames.map(frame => ({
-          image: new ImageData(frame.pixels, decoded.width, decoded.height),
-          end: frame.end
-        }))
-      };
-      stageMs = decoded.duration * Math.max(1, Math.ceil(step.seconds * 1000 / decoded.duration));
-      timeline.max = String(stageMs);
-      paint();
-    } catch {
-      animation = null;
-      pause();
-    }
-    canvas.hidden = !animation;
-    playbackError.hidden = Boolean(animation);
-    play.disabled = timeline.disabled = !animation;
-    return Boolean(animation);
+  function seek(time) {
+    pause();
+    elapsed = time;
+    paint();
   }
 
   function tick(now) {
     if (!playing) return;
-    if (previous !== undefined) elapsed += Math.min(80, now - previous) * Number(speed.value);
+    if (previous !== undefined) elapsed = Math.min(duration, elapsed + Math.min(80, now - previous) * Number(speed.value));
     previous = now;
-    if (elapsed >= stageMs) {
-      if (position + 1 < data.plan.steps.length) {
-        if (!choose(position + 1)) return;
-        previous = performance.now();
-      } else {
-        elapsed = stageMs;
-        paint();
-        timeline.value = String(stageMs);
-        pause();
-        return;
-      }
-    }
-    timeline.value = String(elapsed);
     paint();
-    pending = requestAnimationFrame(tick);
+    if (elapsed >= duration) pause();
+    else pending = requestAnimationFrame(tick);
   }
 
   play.addEventListener("click", () => {
@@ -3841,24 +3698,20 @@ function launchFilm(data) {
       pause();
       return;
     }
-    if (elapsed >= stageMs && !choose(0)) return;
+    if (elapsed >= duration) seek(0);
     playing = true;
-    updatePlay();
+    play.textContent = "일시정지";
     pending = requestAnimationFrame(tick);
   });
-  restart.addEventListener("click", () => { pause(); choose(0); });
-  timeline.addEventListener("input", () => {
-    pause();
-    elapsed = Number(timeline.value);
-    paint();
-  });
-  const ready = choose(0);
-  if (parent !== window) parent.postMessage({kind: "organ-animation-playback", requestId: data.requestId, ready}, "*");
+  restart.addEventListener("click", () => seek(0));
+  timeline.addEventListener("input", () => seek(Number(timeline.value)));
+  paint();
+  report(true);
 }
 
-function buildFilmHtml(plan, source, level, clips, requestId) {
+function buildFilmHtml(plan, source, clip, requestId) {
   const script = animationDecoderSource + "\n" + launchFilm.toString() +
-    "\nlaunchFilm(" + safeFilmJson({plan, source, level, clips, requestId}) + ");";
+    "\nlaunchFilm(" + safeFilmJson({plan, source, clip, requestId}) + ");";
   return `<!doctype html><html lang="ko"><head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none';">
@@ -3866,58 +3719,71 @@ function buildFilmHtml(plan, source, level, clips, requestId) {
       body{margin:0;background:#f7faf9;color:#20343a;font:15px/1.55 system-ui,sans-serif}
       main{margin:auto;max-width:1080px;padding:clamp(12px,2.5vw,24px)}
       h1{font-size:clamp(20px,3.5vw,28px);margin:0 0 4px;line-height:1.3}
-      h2{font-size:19px;line-height:1.35;margin:0 0 8px}
-      h3{font-size:13px;margin:0 0 3px}
+      h2{font-size:18px;margin:0 0 6px}
+      h3{font-size:15px;margin:0 0 8px}
       p{margin:0}
-      #source{font-size:13px;color:#43625e;margin-bottom:10px}
-      #summary{margin-bottom:10px}
-      nav,.actions{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
-      .lesson{display:grid;grid-template-columns:minmax(0,1.23fr) minmax(0,1fr);gap:12px;align-items:start;margin-top:12px}
+      #source{font-size:13px;color:#486862}
+      .lesson{display:grid;grid-template-columns:minmax(0,1.18fr) minmax(0,1fr);gap:12px;align-items:start;margin-top:12px}
       .theater,#current{min-width:0;background:#fff;border:1px solid #d4e3de;border-radius:12px}
       .theater{overflow:hidden}
+      .projection{position:relative;background:#202a34}
+      canvas{display:block;width:100%;height:auto;max-height:490px;object-fit:contain}
+      .materials{position:absolute;inset:auto 8px 8px;display:flex;justify-content:center;gap:5px;flex-wrap:wrap;margin:0;padding:0;list-style:none}
+      .materials li{display:flex;align-items:center;gap:5px;padding:3px 8px;border:1px solid #ffffff4a;border-radius:20px;background:#111d28ef;color:#fff;font-size:clamp(11px,2.4vw,14px);font-weight:650;line-height:1.35;overflow-wrap:anywhere}
+      .materials li[data-active=true]{border-color:#f0faef}
+      .material-color{width:9px;height:9px;flex:none;border-radius:50%}
       #current{padding:12px 15px}
+      #description{margin-bottom:14px;overflow-wrap:anywhere}
+      .learning-section{margin-top:15px}
+      .sequence{margin:0;padding:0 0 0 10px;border-left:1px solid #c4dad2;list-style:none}
+      .sequence li+li{margin-top:5px}
+      .sequence button{position:relative;display:grid;width:100%;gap:2px;text-align:left;padding:6px 8px;border:1px solid transparent;background:#f6faf8}
+      .sequence button::before{content:"";position:absolute;left:-14px;top:13px;width:6px;height:6px;border:1px solid #70958a;border-radius:50%;background:#fff}
+      .sequence button[aria-current=step]{border-color:#a8cec2;background:#e5f4ed;color:#174d42}
+      .sequence button[aria-current=step]::before{background:#267b65}
+      .sequence button strong,.sequence button span{overflow-wrap:anywhere}
+      .sequence button span{font-size:13px}
+      .concepts{margin:0;display:grid;gap:7px}
+      .concepts div{border-top:1px solid #dfebe6;padding-top:6px}
+      .concepts dt{font-weight:700;color:#245d50}
+      .concepts dd{margin:2px 0 0;font-size:14px;overflow-wrap:anywhere}
       .controls{padding:10px 12px}
+      .actions{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
       .actions label{margin-left:auto}
       button,select{font:inherit;color:#214544;background:#fff;border:1px solid #91aca5;border-radius:7px;padding:6px 9px;min-height:36px}
-      button[aria-pressed=true],#play{border-color:#216358;background:#216358;color:white}
+      #play{border-color:#216358;background:#216358;color:white}
       button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #857023;outline-offset:2px}
-      #route{display:flex;align-items:center;gap:5px 9px;flex-wrap:wrap;list-style:none;padding:0;margin:8px 0 12px;color:#536768;font-size:13px}
-      #route li:not(:last-child)::after{content:" →";margin-left:5px}
-      #route li[aria-current]{color:#176150;font-weight:750}
-      #stepNumber{color:#376559;font-size:13px;font-weight:650;margin-bottom:3px}
-      .phase{margin:10px 0;padding:9px 10px;background:#eaf6f0;border-left:3px solid #3b856e;border-radius:5px;color:#204f43}
-      #conceptChain{display:flex;gap:4px 22px;flex-wrap:wrap;margin:8px 0 0;padding-left:21px;color:#3e5756;font-size:13px}
-      #conceptChain small{display:block;margin-bottom:2px}
-      canvas{display:block;width:100%;height:auto;max-height:490px;object-fit:contain;background:#202a34}
       #playbackError{padding:20px;color:#8e333a}
-      input[type=range]{width:100%;accent-color:#34796b;margin:0}
-      #progress{margin:12px 0 4px}
-      #scaleNote{font-size:12px;color:#466762;margin-top:7px}
+      .seek{display:flex;align-items:center;gap:8px;margin-top:10px}
+      #progress{flex:1;min-width:0;accent-color:#34796b;margin:0}
+      #clock{color:#3a6056;font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
       [hidden]{display:none!important}
       @media(max-width:520px){.lesson{grid-template-columns:minmax(0,1fr)}.actions label{margin-left:0}}
     </style></head><body><main>
-    <h1 id="title"></h1><p id="source"></p><p id="summary" hidden></p>
-    <ol id="route" aria-label="전체 물질 이동 경로" hidden></ol>
-    <nav id="steps" aria-label="관찰 단계"></nav>
+    <h1 id="title"></h1><p id="source"></p>
     <div class="lesson">
       <div class="theater">
-        <canvas id="film" role="img" aria-describedby="observation description"></canvas>
-        <p id="playbackError" role="alert" hidden>이 단계의 애니메이션을 읽지 못했습니다.</p>
+        <div class="projection" id="projection">
+          <canvas id="film" role="img" aria-describedby="description"></canvas>
+          <ul id="materials" class="materials" aria-label="애니메이션 속 물질 이름" hidden></ul>
+        </div>
+        <p id="playbackError" role="alert" hidden>애니메이션을 읽지 못했습니다.</p>
         <div class="controls">
           <div class="actions"><button type="button" id="play">재생</button>
           <button type="button" id="restart">처음부터</button><label for="speed">재생 속도</label>
           <select id="speed"><option value=".5">0.5배</option><option value="1" selected>1배</option><option value="1.5">1.5배</option></select></div>
-          <input id="progress" type="range" min="0" value="0" step="1" aria-label="현재 단계 재생 위치">
+          <div class="seek">
+            <input id="progress" type="range" min="0" value="0" step="1" aria-label="애니메이션 재생 위치">
+            <output id="clock" for="progress" aria-live="off"></output>
+          </div>
         </div>
       </div>
       <section id="current" aria-labelledby="chapter">
-        <div aria-live="polite"><p id="stepNumber"></p><h2 id="chapter"></h2></div>
-        <div class="phase" id="observationCard"><h3>관찰할 변화</h3><p id="observation"></p></div>
-        <p id="description"></p>
-        <ol id="conceptChain" aria-label="이번 단계의 이동 순서" hidden></ol>
+        <h2 id="chapter">현상 설명</h2><p id="description"></p>
+        <section class="learning-section" aria-labelledby="sequenceTitle"><h3 id="sequenceTitle">관찰 순서</h3><ol id="sequence" class="sequence"></ol></section>
+        <section class="learning-section" aria-labelledby="conceptsTitle"><h3 id="conceptsTitle">핵심 개념</h3><dl id="concepts" class="concepts"></dl></section>
       </section>
     </div>
-    <p id="scaleNote">움직임과 조절값은 원리를 보여주는 개념 모형입니다.</p>
     </main><script>${script}</` + `script></body></html>`;
 }
 
@@ -3962,17 +3828,15 @@ function requestClassroomCode() {
 }
 
 async function requestFilmPlan(topic, level) {
-  const example = exampleFilm(topic);
-  if (example.matched) return example.plan;
   const reply = await fetch("/api/simulate", {
     method: "POST",
     headers: {"Content-Type": "application/json"},
     signal: AbortSignal.timeout(60_000),
-    body: JSON.stringify({topic, studyLevel: level, format: "mechanism"})
+    body: JSON.stringify({topic, studyLevel: level, format: "single-scene"})
   });
-  const {plan} = reply.ok ? await reply.json() : {};
-  if (!plan?.steps?.length || plan.steps.some(step => !Object.hasOwn(filmScenes, step.scene))) {
-    throw new Error("이 주제에 맞는 관찰 단계를 구성하지 못했습니다. 관찰할 기관과 작용을 다시 적어 주세요.");
+  const {plan, error} = await reply.json().catch(() => ({}));
+  if (!reply.ok || !plan?.sequence?.length || !plan.concepts?.length) {
+    throw new Error(error || "한 장면에 담을 내용을 구성하지 못했습니다. 관찰할 기관과 작용을 다시 적어 주세요.");
   }
   return plan;
 }
@@ -3996,30 +3860,34 @@ function updateSimulationStatus(title) {
   aiSimEmptyTitle.textContent = title;
 }
 
-async function generateFilmClips(topic, plan, level, code, requestId) {
-  const stages = plan.steps.map(step => ({title: step.title, action: step.caption}));
+async function generateFilmClip(topic, plan, level, code, requestId) {
+  const {title, framing, materials, sequence} = plan;
   let state = await imageJob("", code, {
     method: "POST",
     headers: {"Content-Type": "application/json"},
-    body: JSON.stringify({topic, studyLevel: level, requestId, stages})
+    body: JSON.stringify({topic, studyLevel: level, requestId, scene: {title, framing, materials, sequence}})
   });
-  const deadline = performance.now() + stages.length * 360_000 + 30_000;
+  const deadline = performance.now() + 510_000;
+  const messages = {
+    animating: "GPT Image가 한 장면을 만드는 중입니다.",
+    retrying: "GPT Image에 호환 설정으로 다시 요청하는 중입니다.",
+    checking: "생성된 애니메이션 프레임을 확인하고 있습니다."
+  };
   function verifyWork() {
     if (state.id !== requestId) throw new Error("생성 작업 번호를 확인하지 못했습니다.");
   }
   verifyWork();
   while (state.status !== "complete" && state.status !== "failed") {
     if (performance.now() >= deadline) throw new Error("GPT 이미지 생성을 기다리는 시간이 지났습니다.");
-    const stage = Math.min(stages.length, (state.completed || 0) + 1);
-    updateSimulationStatus("GPT Image가 " + stage + " / " + stages.length + "단계 애니메이션을 만드는 중입니다.");
+    updateSimulationStatus(messages[state.status] || messages.animating);
     await new Promise(resolve => setTimeout(resolve, 2300));
     state = await imageJob("/" + requestId, code);
     verifyWork();
   }
   if (state.status === "failed") throw new Error(state.error || "GPT Image가 애니메이션을 만들지 못했습니다.");
   const result = state.result;
-  if (result?.clips?.length !== stages.length || result.clips.some(clip =>
-    !clip.animation?.startsWith("data:image/gif;base64,") || !Number.isInteger(clip.frameCount) || clip.frameCount < 2)) {
+  if (!result?.animation?.startsWith("data:image/gif;base64,") || !Array.isArray(result.materials) ||
+      !Number.isInteger(result.frameCount) || result.frameCount < sequence.length) {
     throw new Error("재생할 GPT 이미지 프레임을 받지 못했습니다.");
   }
   return result;
@@ -4064,15 +3932,15 @@ async function requestMechanism(topicValue) {
     lastSimTopic = topic;
     const level = currentStudyLevel();
     setSimulationBusy(true);
-    updateSimulationStatus("단계별 관찰 내용과 GPT 이미지 요청을 준비하는 중입니다.");
+    updateSimulationStatus("요청한 작용을 한 장면으로 구성하는 중입니다.");
     aiSimEmptyDesc.textContent = "주제 · " + topic;
     stopTimer = startSimulationTimer();
     const plan = await requestFilmPlan(topic, level);
     const requestId = crypto.randomUUID();
-    const result = await generateFilmClips(topic, plan, level, code, requestId);
-    updateSimulationStatus("GPT Image 프레임과 단계별 설명을 맞추는 중입니다.");
+    const result = await generateFilmClip(topic, plan, level, code, requestId);
+    updateSimulationStatus("애니메이션에 물질 이름과 관찰 순서를 맞추는 중입니다.");
     const source = "GPT Image · " + result.imageModel;
-    const html = buildFilmHtml(plan, source, level, result.clips, requestId);
+    const html = buildFilmHtml(plan, source, result, requestId);
     await prepareFilmPlayback(html, requestId);
     lastSimHtml = html;
     aiSimFrame.classList.add("ready");

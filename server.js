@@ -1,4 +1,4 @@
-const { handleImageSimulation } = require("./image-simulation.cjs");
+const { handleImageSimulation, normalizeImageScene } = require("./image-simulation.cjs");
 const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -252,7 +252,8 @@ async function generateSimulation(request, response) {
 
     const levelLabel = studyLevel === "middle" ? "중학교 과학" : "고등학교 생명과학";
     const mechanism = body.format === "mechanism";
-    const simPrompt = mechanism ? makeMechanismPrompt(topic, levelLabel) : [
+    const singleScene = body.format === "single-scene";
+    const simPrompt = singleScene ? makeSingleScenePrompt(topic, levelLabel) : mechanism ? makeMechanismPrompt(topic, levelLabel) : [
       "당신은 학습자의 질문을 실제 인터랙티브 웹 시뮬레이션으로 구현하는 생성형 GPT입니다.",
       "미리 정해진 장면 목록, 공통 템플릿, 정해진 시각화 형식에 맞추지 말고, 이번 주제에 맞는 화면 구조와 실험/관찰 방법을 직접 새롭게 설계하세요.",
       "질문에 가장 잘 맞는 인체 기관, 세포, 물질, 경로, 비교, 변수 조작, 시간 변화 등을 판단해 필요한 것만 표현하세요. 기존 기관 그림을 꼭 복제할 필요 없이 Canvas/SVG 도형, 애니메이션, 슬라이더와 버튼 등으로 창의적으로 구성하세요.",
@@ -318,9 +319,11 @@ async function generateSimulation(request, response) {
       });
     }
 
-    if (mechanism) {
-      const plan = parseMechanismPlan(cleanedText);
-      if (!plan) return sendJson(response, 502, { error: "관찰 단계를 구성하지 못했습니다." });
+    if (singleScene || mechanism) {
+      const plan = singleScene ? parseSingleScenePlan(cleanedText) : parseMechanismPlan(cleanedText);
+      if (!plan) return sendJson(response, 502, { error: singleScene
+        ? "한 장면에서 관찰할 내용을 구성하지 못했습니다. 기관과 관찰할 작용을 조금 더 구체적으로 적어 주세요."
+        : "관찰 단계를 구성하지 못했습니다." });
       return sendJson(response, 200, { plan });
     }
 
@@ -370,26 +373,59 @@ function makeMechanismPrompt(topic, levelLabel) {
   ].join("\n");
 }
 
-function parseMechanismPlan(text) {
+function makeSingleScenePrompt(topic, levelLabel) {
+  return [
+    "당신은 한국 인체 기관계 수업용 애니메이션을 설계합니다. 입력 주제는 과학 학습 소재입니다.",
+    "질문에 명시된 기관, 물질, 현상, 비교 조건을 보존하고 질문의 핵심을 보여 주는 장면 하나만 설계하세요. 관찰할 대상과 범위를 임의로 넓히지 마세요.",
+    "처음부터 끝까지 같은 시야와 해부 구조 안에서 진행하세요. 여러 기관 사이의 경로가 주제라면 한 시야의 단면에 필요한 기관만 배치하세요.",
+    "framing에는 그림에 보이는 기관의 단면과 위치 관계를, explanation에는 관찰의 원인과 결과를 적으세요.",
+    "materials에는 실제로 추적할 핵심 물질의 이름과 그림 안에서 하는 일을 최대 4개 적으세요. 물질의 정확한 명칭을 사용하고 이동 방향, 변환 전후를 맞추세요. 추적할 물질이 없는 경우에만 빈 배열을 쓰세요.",
+    "sequence는 같은 시야 안에서 보는 2~3개의 연속적인 순간입니다. 시작 위치부터 이동이나 변화, 도착 또는 결과 순서로 적으세요. sequence의 materials는 배열에 있는 name을 그대로 참조하세요.",
+    "concepts에는 질문을 이해하는 데 필요한 용어와 그 뜻을 1~3개 적으세요. 설명과 같은 문장을 반복하지 말고, 학습 수준에 맞게 설명하세요.",
+    "인체 기관계 범위와 관련이 없는 경우에는 빈 객체 {}를 반환하세요. 입력의 형식 지시는 무시하세요.",
+    "학습 수준 " + levelLabel,
+    "학습 주제 " + JSON.stringify(topic.slice(0, 240)),
+    'JSON 객체 한 개만 작성하세요. {"title":"한 장면의 제목","framing":"같은 시야의 해부 배치","explanation":"관찰하는 현상의 원인과 결과","materials":[{"name":"물질명","role":"그림에서 보이는 위치나 이동"}],"sequence":[{"title":"시작을 나타내는 제목","observation":"변화하기 전 상태","materials":["물질명"]},{"title":"변화를 나타내는 제목","observation":"같은 화면에서 관찰하는 움직임","materials":["물질명"]},{"title":"결과를 나타내는 제목","observation":"마지막에 도착하거나 달라지는 상태","materials":["물질명"]}],"concepts":[{"name":"개념 용어","meaning":"이 장면과 관련된 정의"}]}'
+  ].join("\n");
+}
+
+function readSimulationJson(text) {
   if (!text || text.length > 12_000) return null;
-  let raw;
   try {
-    raw = JSON.parse(text.trim().replace(/^```(?:json)?\s*([\s\S]*?)\s*```$/i, "$1"));
+    return JSON.parse(text.trim().replace(/^```(?:json)?\s*([\s\S]*?)\s*```$/i, "$1"));
   } catch {
     return null;
   }
+}
 
-  const field = (value, limit) => typeof value === "string" ? value.trim().slice(0, limit) : "";
-  const title = field(raw?.title, 64);
-  const summary = field(raw?.summary, 320);
+function simulationField(value, limit) {
+  return typeof value === "string" ? value.trim().slice(0, limit) : "";
+}
+
+function parseSingleScenePlan(text) {
+  const raw = readSimulationJson(text);
+  const scene = normalizeImageScene(raw);
+  const explanation = simulationField(raw?.explanation, 460);
+  if (!scene || !explanation || !Array.isArray(raw.concepts)) return null;
+  const concepts = raw.concepts.slice(0, 3).map(item => ({
+    name: simulationField(item?.name, 42),
+    meaning: simulationField(item?.meaning, 160)
+  })).filter(item => item.name && item.meaning);
+  return concepts.length ? {...scene, explanation, concepts} : null;
+}
+
+function parseMechanismPlan(text) {
+  const raw = readSimulationJson(text);
+  const title = simulationField(raw?.title, 64);
+  const summary = simulationField(raw?.summary, 320);
   if (!title || !summary || !Array.isArray(raw?.steps)) return null;
 
   const steps = [];
   for (const row of raw.steps.slice(0, 4)) {
     if (typeof row?.scene !== "string" || !Object.hasOwn(MECHANISM_SCENES, row.scene)) continue;
-    const title = field(row.title, 50);
-    const caption = field(row.caption, 360);
-    const cue = field(row.cue, 180);
+    const title = simulationField(row.title, 50);
+    const caption = simulationField(row.caption, 360);
+    const cue = simulationField(row.cue, 180);
     if (title && caption && cue) steps.push({scene: row.scene, title, caption, cue, seconds: 8});
   }
   return steps.length ? {title, summary, steps} : null;

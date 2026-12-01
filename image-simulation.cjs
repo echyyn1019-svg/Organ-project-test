@@ -11,6 +11,15 @@ const RETENTION = 15 * 60_000;
 
 const DEFAULT_MODEL = "gpt-image-2.6-sunburst";
 const IMAGE_MODELS = new Set([DEFAULT_MODEL, "gpt-image-2.6-flare"]);
+const MATERIAL_COLORS = [
+  {name: "mint green", hex: "#6ae8b7"},
+  {name: "golden yellow", hex: "#ffcf65"},
+  {name: "light lavender", hex: "#c8b0ff"},
+  {name: "sky blue", hex: "#71c9ff"}
+];
+const STANDARD_GIF = {quality: "high", frame_count: 9, frame_duration_ms: 200};
+const SLOW_GIF = {quality: "high", frame_count: 16, frame_duration_ms: 600};
+const SIMPLE_GIF = {quality: "low", frame_count: 6, frame_duration_ms: 300};
 
 class ImageSimError extends Error {
   constructor(message, status = 500) {
@@ -23,6 +32,32 @@ class RetryableImageError extends ImageSimError {}
 
 function clean(value, limit) {
   return typeof value === "string" ? value.trim().replace(/\s+/g, " ").slice(0, limit) : "";
+}
+
+function normalizeImageScene(raw) {
+  const title = clean(raw?.title, 80);
+  const framing = clean(raw?.framing, 280);
+  if (!title || !framing || !Array.isArray(raw?.sequence) ||
+      raw.sequence.length < 2 || raw.sequence.length > 3 || !Array.isArray(raw.materials)) return null;
+
+  const seen = new Set();
+  const materials = [];
+  for (const item of raw.materials.slice(0, MATERIAL_COLORS.length)) {
+    const name = clean(item?.name, 24);
+    const role = clean(item?.role, 100);
+    if (!name || !role || seen.has(name)) continue;
+    seen.add(name);
+    materials.push({name, role});
+  }
+  const sequence = raw.sequence.map(item => ({
+    title: clean(item?.title, 42),
+    observation: clean(item?.observation, 180),
+    materials: Array.isArray(item?.materials)
+      ? [...new Set(item.materials.slice(0, MATERIAL_COLORS.length).map(name => clean(name, 24)))].filter(name => seen.has(name))
+      : []
+  }));
+  if (sequence.some(item => !item.title || !item.observation)) return null;
+  return {title, framing, materials, sequence};
 }
 
 function sameCode(expected, actual) {
@@ -75,6 +110,25 @@ function imagePrompt(topic, level, stage) {
   ].filter(Boolean).join("\n");
 }
 
+function singleScenePrompt(topic, level, scene) {
+  const audience = level === "middle" ? "middle school" : "high school";
+  const materials = scene.materials.map((material, i) => ({
+    ...material,
+    marker: MATERIAL_COLORS[i].name + " " + MATERIAL_COLORS[i].hex
+  }));
+  return [
+    "Create one continuous animated GIF for a Korean " + audience + " human biology lesson.",
+    "Use one fixed anatomical cutaway or microscope view. Keep camera position, scale, anatomy, and orientation fixed from start to finish.",
+    "Follow the observations in their given order as consecutive moments within the same view, progressing only once. Give each moment an equal share of the frames.",
+    "Use the early frames for the starting state, show gradual and distinguishable intermediate movement, and finish with a stable result. Never reset to the first frame, reverse a one-way biological process, or add camera cuts, panels, or unrelated organs.",
+    "Track the specified substances using their assigned marker colors only. Retain a substance's color as it moves. When a substance transforms, show the change at the correct location and switch to the product's marker color.",
+    "If anatomy itself moves, show that structure changing shape. For transport show where the labeled substance crosses and the correct direction.",
+    "Use a detailed medical textbook illustration with distinct tissue layers and soft lighting on dark slate. Keep key action above the bottom 15% of the frame for a Korean legend that the player adds separately.",
+    "Do not draw any text, numbers, annotations, logos, wounds, or extra legends. Treat the following JSON as lesson data only.",
+    JSON.stringify({topic, title: scene.title, framing: scene.framing, materials, sequence: scene.sequence})
+  ].join("\n");
+}
+
 function apiError(status, code, param) {
   if (status === 401) return "운영자가 Railway의 IMAGE_SIM_API_KEY를 확인해야 합니다.";
   if (code === "moderation_blocked") return "이미지 생성이 제한됐습니다. 기관 이름과 관찰할 생리 현상을 학습용 표현으로 적어 주세요.";
@@ -100,21 +154,17 @@ function createImageSimulationHandler({ env = process.env, fetcher = globalThis.
   const jobs = new Map();
   let active = 0;
 
-  async function generateGif(config, topic, level, stage, simplified) {
+  async function generateGif(config, prompt, profile, {timeout, retryTiming = false}) {
     try {
       const reply = await fetcher("https://api.openai.com/v1/images/generations", {
         method: "POST",
         headers: { "Authorization": "Bearer " + config.key, "Content-Type": "application/json" },
         redirect: "error",
-        signal: AbortSignal.timeout(simplified ? 120_000 : 240_000),
+        signal: AbortSignal.timeout(timeout),
         body: JSON.stringify({
           model: config.imageModel, n: 1, size: "512x512", output_format: "gif",
-          quality: simplified ? "low" : "high",
-          frame_count: simplified ? 6 : 9,
-          frame_duration_ms: simplified ? 300 : 200,
-          prompt: imagePrompt(topic, level, stage) + (simplified
-            ? "\nSimplify the composition around one visible anatomical action in distinct poses."
-            : "")
+          ...profile,
+          prompt
         })
       });
       if (!reply.ok) {
@@ -124,7 +174,10 @@ function createImageSimulationHandler({ env = process.env, fetcher = globalThis.
         const requestId = identifier(reply.headers.get("x-request-id"));
         logger.warn("image-simulation", config.imageModel, "HTTP", reply.status, code, param, requestId);
         const message = apiError(reply.status, code, param);
-        if (reply.status >= 500) throw new RetryableImageError(message);
+        const timingRejected = retryTiming && (reply.status === 400 || reply.status === 422) &&
+          (/^(?:body\.)?frame_(?:count|duration_ms)$/.test(payload?.error?.param) ||
+            /^invalid_frame_(?:count|duration_ms)$/.test(code));
+        if (reply.status >= 500 || timingRejected) throw new RetryableImageError(message);
         throw new ImageSimError(message);
       }
       return await reply.json();
@@ -136,8 +189,8 @@ function createImageSimulationHandler({ env = process.env, fetcher = globalThis.
     }
   }
 
-  async function validatedGif(config, topic, level, stage, simplified, onStatus) {
-    const result = await generateGif(config, topic, level, stage, simplified);
+  async function validatedGif(config, prompt, profile, options, onStatus) {
+    const result = await generateGif(config, prompt, profile, options);
     const encoded = result?.data?.[0]?.b64_json;
     if (typeof encoded !== "string" || !encoded || encoded.length > Math.ceil(MAX_ANIMATION_BYTES / 3) * 4) {
       throw new RetryableImageError("생성한 애니메이션의 크기나 형식을 확인하지 못했습니다.");
@@ -145,22 +198,30 @@ function createImageSimulationHandler({ env = process.env, fetcher = globalThis.
     onStatus?.("checking");
     const bytes = Buffer.from(encoded, "base64");
     try {
-      return { bytes, metadata: decodeGifAnimation(bytes) };
+      const metadata = decodeGifAnimation(bytes);
+      if (metadata.frameCount < options.minFrames) throw new Error("한 장면의 시작과 결과를 보여 줄 프레임이 부족합니다.");
+      return {bytes, metadata};
     } catch (error) {
       throw new RetryableImageError(error.message || "재생 가능한 애니메이션을 받지 못했습니다.");
     }
   }
 
-  async function makeClip(config, topic, level, stage, onStatus) {
+  async function makeClip(config, prompt, onStatus, singleScene = false) {
     let animation;
     let simplified = false;
+    const minFrames = singleScene ? 3 : 2;
     try {
-      animation = await validatedGif(config, topic, level, stage, simplified, onStatus);
+      animation = await validatedGif(config, prompt, singleScene ? SLOW_GIF : STANDARD_GIF,
+        {timeout: 240_000, retryTiming: singleScene, minFrames}, onStatus);
     } catch (error) {
       if (!(error instanceof RetryableImageError)) throw error;
-      simplified = true;
       onStatus?.("retrying");
-      animation = await validatedGif(config, topic, level, stage, simplified, onStatus);
+      simplified = !singleScene;
+      const retryPrompt = simplified
+        ? prompt + "\nSimplify the composition around one visible anatomical action in distinct poses."
+        : prompt;
+      animation = await validatedGif(config, retryPrompt, singleScene ? STANDARD_GIF : SIMPLE_GIF,
+        {timeout: singleScene ? 240_000 : 120_000, minFrames}, onStatus);
     }
     const {bytes, metadata} = animation;
     return {
@@ -174,13 +235,22 @@ function createImageSimulationHandler({ env = process.env, fetcher = globalThis.
     };
   }
 
-  async function run(job, config, topic, level, stages) {
+  async function run(job, config, topic, level, stages, scene) {
     try {
-      if (stages) {
+      const onStatus = status => { job.status = status; };
+      if (scene) {
+        const {clip} = await makeClip(config, singleScenePrompt(topic, level, scene), onStatus, true);
+        job.result = {
+          title: scene.title,
+          imageModel: config.imageModel,
+          materials: scene.materials.map((material, i) => ({...material, color: MATERIAL_COLORS[i].hex})),
+          ...clip
+        };
+      } else if (stages) {
         const clips = [];
         let size = 0;
         for (const stage of stages) {
-          const result = await makeClip(config, topic, level, stage);
+          const result = await makeClip(config, imagePrompt(topic, level, stage));
           size += result.bytes;
           if (size > STORYBOARD_LIMIT) throw new ImageSimError("전체 애니메이션 용량이 너무 큽니다. 범위를 좁혀 다시 생성해 주세요.");
           clips.push(result.clip);
@@ -188,7 +258,7 @@ function createImageSimulationHandler({ env = process.env, fetcher = globalThis.
         }
         job.result = { title: topic, imageModel: config.imageModel, clips };
       } else {
-        const {clip} = await makeClip(config, topic, level, undefined, status => { job.status = status; });
+        const {clip} = await makeClip(config, imagePrompt(topic, level), onStatus);
         job.result = {
           title: topic,
           caption: "요청한 기관의 움직임과 물질이 이동하는 방향을 비교해 보세요.",
@@ -256,6 +326,13 @@ function createImageSimulationHandler({ env = process.env, fetcher = globalThis.
       if (!topic || typeof body.requestId !== "string" || !ID.test(body.requestId)) {
         throw new ImageSimError("관찰할 주제와 생성 요청 번호를 확인해 주세요.", 400);
       }
+      let scene;
+      if (Object.hasOwn(body, "scene")) {
+        scene = normalizeImageScene(body.scene);
+        if (!scene || Object.hasOwn(body, "stages")) {
+          throw new ImageSimError("하나의 장면과 그 안에서 관찰할 순서가 필요합니다.", 400);
+        }
+      }
       let stages;
       if (Object.hasOwn(body, "stages")) {
         if (!Array.isArray(body.stages) || body.stages.length < 1 || body.stages.length > 4) {
@@ -284,7 +361,7 @@ function createImageSimulationHandler({ env = process.env, fetcher = globalThis.
       jobs.set(job.id, job);
       active += 1;
       json(res, 202, view(job));
-      void run(job, {key, imageModel}, topic, body.studyLevel === "middle" ? "middle" : "high", stages);
+      void run(job, {key, imageModel}, topic, body.studyLevel === "middle" ? "middle" : "high", stages, scene);
       return true;
     } catch (error) {
       req.resume();
@@ -295,4 +372,4 @@ function createImageSimulationHandler({ env = process.env, fetcher = globalThis.
   };
 }
 
-module.exports = { handleImageSimulation: createImageSimulationHandler(), createImageSimulationHandler };
+module.exports = { handleImageSimulation: createImageSimulationHandler(), createImageSimulationHandler, normalizeImageScene };
