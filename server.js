@@ -52,7 +52,37 @@ const materialImportDigests = {
   "02-심화-생명과학.md": "414b01b277205cc928995ca8f6adb67e185f279e62f7fe8353c6fdfbb48dadac",
   "03-비상-세포와-물질대사.md": "1eb4a92439962e5321272b8b3514698fd1b66e59810f19423cfe21b076e89b38",
   "04-비상-생명과학1.md": "a0e876ed3febf3befae3020a70118c2cd95a218592109436ce99d0671de1b47c",
-  "05-중등-과학-성취수준.md": "e7f9fc1934e666f1a26187c7b6c0eec4fe6f2d67956ae74db05ded22a53630ab"
+  "05-중등-과학-성취수준.md": "e7f9fc1934e666f1a26187c7b6c0eec4fe6f2d67956ae74db05ded22a53630ab",
+  "01-미래엔-통합과학1-01of06.md": "370296a81d296fd371e61af5a75f43e2d2705b80e58c8772cae52c9b98ba3dc1",
+  "01-미래엔-통합과학1-02of06.md": "2b2827c354966e83a57de4151c8be3be20556eb92f409ab59d2fa4c35f5f8d6e",
+  "01-미래엔-통합과학1-03of06.md": "787a86f1ca20f24115590a303abad2d6b6b8074608f6b3b04bd578a81d0168a3",
+  "01-미래엔-통합과학1-04of06.md": "dd154d0c040407c043a9b5fb9769cf5d4de9bb24f2b2f40f3b090d071cf0e943",
+  "01-미래엔-통합과학1-05of06.md": "e811457604891c8aef5db539f501138409b5d1b8c3d469fbdfa294d6f2e5961c",
+  "01-미래엔-통합과학1-06of06.md": "fb610170c669c1ba33c80fb4dd53064cedf0fcf3365bfa77011dcd2f8657ef23",
+  "02-심화-생명과학-01of05.md": "e7bbd0c7026f88e4ee081cc485d42c0979fe776b8e4eda9f550a5a8dde950edd",
+  "02-심화-생명과학-02of05.md": "4554a9449aa63e035175b2592197c01ba7962c246a082b889c84c88eb6310ed2",
+  "02-심화-생명과학-03of05.md": "19655ca9c4b92b3b3a2525d2f8dca4b8a893957d3dd78d3bcb8d19af39c0ba87",
+  "02-심화-생명과학-04of05.md": "0cb0d6f73c580a15307655a4c92df1fa7afe43da7955ec2308c133826df2a368",
+  "02-심화-생명과학-05of05.md": "efa21043e3d35dd63d3129a11850e741b04b2e1dc4646cd13547f7d08d7767d3",
+  "03-비상-세포와-물질대사-01of06.md": "4b2446dc33b7caad91afe3bccf34f9f3c96afbaf1a3301d336aa7ce1ceb8263f",
+  "03-비상-세포와-물질대사-02of06.md": "c300c0c4ca1ba9d03a85f12fb94aaa012fc15f5cc783047bcc8c7e1b19520de5",
+  "03-비상-세포와-물질대사-03of06.md": "c0e852a0e1d29db3e3728eecca53860b1dd971c4b9e536be6e17cc7e11328353",
+  "03-비상-세포와-물질대사-04of06.md": "8748ff927cd72640da00df1dc3de79d851a1ce62fa22507d61fc1a3966f51246",
+  "03-비상-세포와-물질대사-05of06.md": "1ed2bf01b75f33771e5ddd4184d517f79278a4c483f594a3afe4d4b561f91c9c",
+  "03-비상-세포와-물질대사-06of06.md": "c3a01d74240fa2102e4407fd1e3190a122c8b67ad4d3babfbcf99bbbc835c3fa",
+  "04-비상-생명과학1-01of06.md": "e428f2a57b18ffd22de45f24e6e6ae588005f34eed27bfb0cbff2300327448d5",
+  "04-비상-생명과학1-02of06.md": "877572f2a4a2232033625210c4c047bc9b8b88577b6463cb7e81086351da7c13",
+  "04-비상-생명과학1-03of06.md": "a117eae8ac6cb384b3f80699f2a8dd05553aa06176348e598293c6bb1e1942ca",
+  "04-비상-생명과학1-04of06.md": "e4d43e2f3ca20565e9b5456fff13c5c83c690e9d50d2fbc3c1c5458a7432337c",
+  "04-비상-생명과학1-05of06.md": "f21dd212d1995f41cb7b5854bf74af818ddeb168633347cc69e19d93ea3424a9",
+  "04-비상-생명과학1-06of06.md": "3ac7236cf63f4f711eb16d3fd7b5d2a7d59f0a197d0b1577f2f30cfa82484c5c",
+  "05-중등-과학-성취수준-01of07.md": "d125c6c869ce4f070357d4a9191446cddca6a0fad26b945cd1f3020c5e845a9f",
+  "05-중등-과학-성취수준-02of07.md": "17dac8222e7caba523327c725c73f88aa1d2b7077f025460d93c2199a32a0093",
+  "05-중등-과학-성취수준-03of07.md": "1fbee259faf35305c0399d92148a4a7942fb4e3034bec73309343c12648c9071",
+  "05-중등-과학-성취수준-04of07.md": "56ed9da51d52a691d82bcdc9a7e0fa9b0aea8b12ef4f50f3724d20c81c35059a",
+  "05-중등-과학-성취수준-05of07.md": "6cdc648e89c0a692d613e2b73580bf719971411078ecb15488b3854970c51ce1",
+  "05-중등-과학-성취수준-06of07.md": "89629843610e29b1d1ab565fc46d11838821b5127897a8829bcc4e0cc9ae614c",
+  "05-중등-과학-성취수준-07of07.md": "5b46225501e5de1fabfcc65a22f8267eac65a09081a4d8f9f8e08bb5ccfaf9ec"
 };
 const materialImportJobs = new Map();
 const { createHash: materialHash, timingSafeEqual: equalMaterialProof } = require("node:crypto");
@@ -133,7 +163,7 @@ async function handleLessonMaterialImport(request, response) {
           error: job?.error
         };
       });
-      return sendJson(response, 200, { workspace: workspace.name, files });
+      return sendJson(response, 200, { workspace: workspace.name, files, partBatch: true });
     } catch (error) {
       return sendJson(response, 502, { error: String(error.message).slice(0, 300) });
     }
