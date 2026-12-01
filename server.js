@@ -93,10 +93,10 @@ async function addLessonMaterial(filename, bytes, job) {
     }
     if (!job.locations?.length) {
       job.status = "uploading";
-      const form = new FormData();
-      form.append("file", new Blob([bytes], { type: "text/markdown" }), filename);
-      form.append("metadata", JSON.stringify({ title: filename }));
-      const uploaded = await materialApi("document/upload", { method: "POST", body: form });
+      const uploaded = await materialApi("document/raw-text", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ textContent: bytes.toString("utf8"), metadata: { title: filename } })
+      });
       job.locations = (Array.isArray(uploaded.documents) ? uploaded.documents : [])
         .map(doc => doc.location).filter(location => typeof location === "string");
       if (!job.locations.length) throw new Error("문서 등록 경로가 반환되지 않았습니다.");
@@ -111,8 +111,9 @@ async function addLessonMaterial(filename, bytes, job) {
     }
     job.status = "indexed";
   } catch (error) {
+    const phase = job.status;
     job.status = "error";
-    job.error = String(error.message || "문서 등록 실패").slice(0, 300);
+    job.error = [phase, error.message || "문서 등록 실패", error.cause?.code].filter(Boolean).join(" · ").slice(0, 300);
   }
 }
 
