@@ -386,7 +386,8 @@ const LEARNING_SYSTEMS = {
 };
 
 function learningSystems(value) {
-  return Object.keys(LEARNING_SYSTEMS).filter(system => LEARNING_SYSTEMS[system].test(value));
+  const anatomy = value.replace(/모식도/g, "");
+  return Object.keys(LEARNING_SYSTEMS).filter(system => LEARNING_SYSTEMS[system].test(anatomy));
 }
 
 function focusSystems(topic, context) {

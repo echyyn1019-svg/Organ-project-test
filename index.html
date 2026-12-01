@@ -4165,10 +4165,11 @@ regenSimBtn.addEventListener("click", () => requestMechanism(lastSimTopic, lastS
     }
 
     function matchingStudyOrgans(text) {
+      const anatomy = text.replace(/모식도/g, "");
       return Object.entries(ORGAN_KEYWORDS).filter(([, keywords]) => keywords.some((keyword) => {
-        if (keyword === "입") return /(?:^|[^가-힣])입(?:안|에서|으로|과|의|은|는|을|이)?(?=$|[^가-힣])/.test(text);
+        if (keyword === "입") return /(?:^|[^가-힣])입(?:안|에서|으로|과|의|은|는|을|이)?(?=$|[^가-힣])/.test(anatomy);
         if (["배출", "분비", "여과", "재흡수", "혈압"].includes(keyword)) return false;
-        return text.includes(keyword);
+        return anatomy.includes(keyword);
       })).map(([id]) => id).slice(0, 3);
     }
 
