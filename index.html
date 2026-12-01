@@ -1073,6 +1073,12 @@
 @media (prefers-reduced-motion: reduce) { .atlas-figure { transition: none; } .organ-focus { animation: none; } }
 </style>
 <style id="mechanism-sim-style">
+#imageCodeDialog{color:#102638;background:#f8fcfe;border:1px solid #9eb7c5;border-radius:14px;padding:1.05rem;width:min(350px,82vw);box-shadow:0 18px 56px #14263852}
+#imageCodeDialog::backdrop{background:#12233282}
+#imageCodeDialog form{display:grid;gap:.65rem}
+#imageCodeDialog h3,#imageCodeDialog p{margin:0}
+#imageCodeDialog input{font:inherit;padding:.6rem;border:1px solid #819dad;border-radius:8px}
+#imageCodeDialog form div{display:flex;justify-content:flex-end;gap:.45rem}
 #mechanismBtn{white-space:nowrap}
 #aiSimElapsed{font-variant-numeric:tabular-nums;font-weight:650}
 #aiSimElapsed[hidden]{display:none}
@@ -1080,6 +1086,18 @@
 </style>
 </head>
 <body>
+<dialog id="imageCodeDialog" aria-labelledby="imageCodeTitle">
+  <form method="dialog">
+    <h3 id="imageCodeTitle">GPT Image 시뮬레이션 생성</h3>
+    <p>기존 수업용 생성 코드로 GPT Image를 호출합니다.</p>
+    <label for="imageCode">수업용 생성 코드</label>
+    <input id="imageCode" type="password" autocomplete="off" maxlength="128" required autofocus>
+    <div>
+      <button class="btn-secondary" type="submit" value="cancel" formnovalidate>취소</button>
+      <button class="btn-primary" type="submit" value="confirm">생성 시작</button>
+    </div>
+  </form>
+</dialog>
   <div class="app">
     <header>
       <div class="brand">
@@ -1582,6 +1600,8 @@
 
     const aiSimInput = document.getElementById("customSimInput");
     const mechanismBtn = document.getElementById("mechanismBtn");
+    const codeDialog = document.getElementById("imageCodeDialog");
+    const codeField = document.getElementById("imageCode");
     const aiSimStatusText = document.getElementById("aiSimStatusText");
     const aiSimFrame = document.getElementById("aiSimFrame");
     const aiSimEmpty = document.getElementById("aiSimEmpty");
@@ -3551,13 +3571,13 @@ const digestiveCirculation = {
       scene: "mouth", title: "입·식도 · 씹기와 이동", seconds: 8, pathIndex: 0,
       caption: "이가 음식물을 잘게 부수고 침이 음식물과 섞입니다. 침의 아밀레이스는 녹말 분해를 시작합니다. 삼킨 음식물 뒤쪽의 식도 근육이 수축하고 앞쪽은 이완하면서 음식물이 위로 이동합니다.",
       middleCaption: "입에서 잘게 씹은 음식은 침과 섞입니다. 삼킨 음식 뒤쪽의 식도 근육이 오므라들면서 음식이 위로 밀려 내려갑니다.",
-      cue: "식도 연동 운동 속도를 바꾸고 음식 덩어리와 그 뒤의 수축 자국이 함께 이동하는 모습을 관찰하세요."
+      cue: "음식 덩어리의 뒤쪽 식도 근육이 오므라드는 위치를 따라가 보세요."
     },
     {
       scene: "stomach", title: "위 · 섞기와 분해", seconds: 8, pathIndex: 1,
       caption: "위벽이 반복해서 수축하면 음식물이 위액과 섞입니다. 위액의 펩신은 단백질 분해를 시작하고, 섞인 내용물은 조금씩 소장으로 이동합니다.",
       middleCaption: "위의 근육이 오므라들었다가 펴지면서 음식과 위액을 섞습니다. 위액이 음식 속 단백질을 분해하기 시작하고, 섞인 내용물이 조금씩 소장으로 이동합니다.",
-      cue: "위벽 수축 속도를 바꾸고 위벽의 움직임과 음식물의 이동을 비교하세요."
+      cue: "위벽이 움직일 때 음식물이 어떻게 섞이는지 비교하세요."
     },
     {
       scene: "small_intestine", title: "소장 · 혈액으로 흡수", seconds: 8, pathIndex: 2,
@@ -3570,7 +3590,7 @@ const digestiveCirculation = {
       scene: "heart", title: "심장 · 온몸으로 운반", seconds: 8, pathIndex: 4,
       caption: "간을 지난 혈액은 간정맥을 거쳐 심장으로 돌아옵니다. 우심장은 혈액을 폐로 보내고, 폐를 거쳐 좌심장에 돌아온 혈액은 온몸의 조직으로 나갑니다. 영양소가 든 혈액을 운반하는 힘은 심장의 펌프 작용에서 나옵니다.",
       middleCaption: "간을 지난 혈액은 심장으로 돌아옵니다. 심장은 혈액을 폐로 보냈다가, 폐에서 돌아온 혈액을 몸 곳곳에 보냅니다. 이 혈액이 영양소를 운반합니다.",
-      cue: "운동 강도를 높이면 개념 모형에서 박동이 빨라집니다. 심장으로 들어오는 혈액과 동맥으로 나가는 혈액의 방향을 비교하세요.",
+      cue: "심장으로 들어오는 혈액과 동맥으로 나가는 혈액의 방향을 비교하세요.",
       visual: { nodes: ["간정맥을 거친 혈액", "우심장", "폐", "좌심장", "온몸의 조직"] }
     }
   ]
@@ -3591,13 +3611,13 @@ const starchDigestion = {
       scene: "stomach", starch: true, title: "위에서 녹말 분해가 줄어드는 이유", seconds: 8, pathIndex: 1,
       caption: "위벽이 수축하면서 내용물이 산성 위액과 섞입니다. 산성 환경에서 침 아밀레이스의 활성이 낮아져 녹말 분해 속도가 떨어집니다.",
       middleCaption: "위가 음식물과 위액을 섞습니다. 산성인 위액에 노출되면 침에 있던 아밀레이스가 잘 작용하지 못합니다.",
-      cue: "위벽이 움직이는 동안 확대 부분에서 효소 표시가 흐려지는 변화를 보세요."
+      cue: "위벽이 움직일 때 음식물과 위액이 닿는 부분을 찾아보세요."
     },
     {
       scene: "pancreas", starch: true, title: "이자 아밀레이스가 십이지장에 도착", seconds: 8, pathIndex: 2,
       caption: "이자가 분비한 아밀레이스는 이자관을 지나 소장의 첫 부분인 십이지장으로 들어갑니다. 남은 녹말 사슬이 더 짧은 당 사슬과 엿당으로 분해됩니다.",
       middleCaption: "이자가 내보낸 아밀레이스가 이자관을 지나 소장에 도착합니다. 소장에서는 남아 있는 녹말이 더 작은 조각으로 나뉩니다.",
-      cue: "청록색 효소가 이자관을 지나 음식물과 만나는 지점을 찾으세요."
+      cue: "효소가 이자관을 지나 음식물과 만나는 지점을 찾으세요."
     },
     {
       scene: "small_intestine", starch: true, title: "엿당을 포도당으로 분해하고 흡수", seconds: 8, pathIndex: 3,
@@ -3609,21 +3629,21 @@ const starchDigestion = {
 };
 
 const sceneObservation = {
-  integrated: "운동 강도를 바꾸고, 영양소·산소·요소가 각각 어디에서 출발해 어디로 도착하는지 구분하세요.",
-  gas: "폐포와 조직에서 산소가 이동하는 방향을 비교하세요. 폐 환기량과 조직의 산소 사용을 각각 바꿔 볼 수 있습니다.",
+  integrated: "영양소·산소·요소가 각각 어디에서 출발해 어디로 도착하는지 구분하세요.",
+  gas: "폐포와 조직에서 산소가 이동하는 방향을 비교하세요.",
   lungs: "폐포와 혈관 사이의 얇은 경계를 기준으로 산소와 이산화 탄소의 이동 방향을 비교하세요.",
   vessels: "모세혈관에서 주변 조직으로 나가는 산소와 혈액으로 들어가는 이산화 탄소를 따라가 보세요.",
-  heart: "운동 강도를 높여 모형의 박동 변화를 보고, 혈액이 심장으로 들어오고 나가는 방향을 비교하세요.",
+  heart: "심장이 이완할 때와 수축할 때 혈액이 들어오고 나가는 방향을 비교하세요.",
   valves: "심실이 이완할 때와 수축할 때를 번갈아 보며 승모판의 열림과 닫힘을 비교하세요.",
-  mouth: "식도 연동 운동 속도를 바꿔 보고 음식 덩어리와 뒤쪽 수축 부위가 어디로 움직이는지 보세요.",
-  stomach: "위벽 수축 속도를 바꿔 보고 위벽이 움직이는 동안 음식물이 어떻게 섞이는지 보세요.",
+  mouth: "음식 덩어리와 뒤쪽 수축 부위가 어디로 움직이는지 보세요.",
+  stomach: "위벽이 움직이는 동안 음식물이 어떻게 섞이는지 보세요.",
   liver: "쓸개에서 십이지장으로 이동하는 쓸개즙의 경로를 따라가 보세요.",
   pancreas: "소화액이 이자에서 십이지장으로 도달하는 통로를 찾아보세요.",
   small_intestine: "영양소 입자가 융털 표면을 지나 모세혈관으로 들어가는 방향을 보세요.",
   large_intestine: "대장 안의 내용물과 대장 밖으로 흡수되는 물의 경로를 비교하세요.",
-  renal_filter: "여과 혈압을 바꿔 보고 작은 물질이 보먼주머니 쪽으로 이동할 때 적혈구가 어디에 남는지 보세요.",
+  renal_filter: "작은 물질이 보먼주머니 쪽으로 이동할 때 적혈구가 어디에 남는지 보세요.",
   renal_exchange: "세뇨관에서 혈액 쪽으로 돌아가는 물질과 세뇨관 안으로 들어오는 물질의 방향을 비교하세요.",
-  renal_water: "ADH 값을 높이거나 낮추면서 집합관에서 혈액 쪽으로 이동하는 물의 양을 비교하세요.",
+  renal_water: "집합관에서 물이 혈액 쪽으로 이동하는 경로를 따라가 보세요.",
   bladder: "방광이 차는 때와 비워지는 때에 소변이 지나가는 통로를 구분하세요."
 };
 
@@ -3670,675 +3690,7 @@ function safeFilmJson(data) {
   return JSON.stringify(data).replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
 }
 
-function createMechanismVisuals(ctx) {
-  const ink = "#1c3c43";
-  const teal = "#167467";
-  const blue = "#187ba6";
-  const gold = "#b75a0c";
-  const red = "#ae4058";
-  const violet = "#77478d";
-  const cycle = value => ((value % 1) + 1) % 1;
-  const clamp = value => Math.max(0, Math.min(1, value));
-  const mix = (a, b, t) => a + (b - a) * t;
-
-  function label(value, x, y, color = ink, size = 18) {
-    ctx.font = "700 " + size + "px system-ui, sans-serif";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillStyle = color;
-    ctx.fillText(value, x, y);
-  }
-
-  function ellipse(x, y, rx, ry, fill, stroke, rotation = 0) {
-    ctx.beginPath();
-    ctx.ellipse(x, y, rx, ry, rotation, 0, Math.PI * 2);
-    ctx.fillStyle = fill;
-    ctx.fill();
-    if (stroke) {
-      ctx.strokeStyle = stroke;
-      ctx.lineWidth = 2;
-      ctx.stroke();
-    }
-  }
-
-  function box(x, y, w, h, fill, stroke, radius = 16) {
-    ctx.beginPath();
-    ctx.roundRect(x, y, w, h, radius);
-    ctx.fillStyle = fill;
-    ctx.fill();
-    if (stroke) {
-      ctx.strokeStyle = stroke;
-      ctx.lineWidth = 2;
-      ctx.stroke();
-    }
-  }
-
-  function shape(d, fill, stroke, width = 2) {
-    const path = new Path2D(d);
-    if (fill) {
-      ctx.fillStyle = fill;
-      ctx.fill(path);
-    }
-    if (stroke) {
-      ctx.strokeStyle = stroke;
-      ctx.lineWidth = width;
-      ctx.lineJoin = "round";
-      ctx.lineCap = "round";
-      ctx.stroke(path);
-    }
-    return path;
-  }
-
-  function line(points, color, width, dashed = false) {
-    ctx.beginPath();
-    points.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
-    ctx.strokeStyle = color;
-    ctx.lineWidth = width;
-    ctx.lineCap = "round";
-    ctx.lineJoin = "round";
-    if (dashed) ctx.setLineDash([5, 6]);
-    ctx.stroke();
-    if (dashed) ctx.setLineDash([]);
-  }
-
-  function arrow(points, color, dashed = false) {
-    line(points, color, 2, dashed);
-    const [x, y] = points.at(-1);
-    const [ox, oy] = points.at(-2);
-    const angle = Math.atan2(y - oy, x - ox);
-    line([
-      [x - 8 * Math.cos(angle - .55), y - 8 * Math.sin(angle - .55)],
-      [x, y],
-      [x - 8 * Math.cos(angle + .55), y - 8 * Math.sin(angle + .55)]
-    ], color, 2);
-  }
-
-  function flow(points, time, color, count = 4, size = 4, cells = false) {
-    for (let i = 0; i < count; i++) {
-      const p = cycle(time + i / count) * (points.length - 1);
-      const [ax, ay] = points[Math.floor(p)];
-      const [bx, by] = points[Math.floor(p) + 1];
-      const x = mix(ax, bx, p % 1);
-      const y = mix(ay, by, p % 1);
-      if (cells) {
-        const angle = Math.atan2(by - ay, bx - ax);
-        ctx.save();
-        ctx.translate(x, y);
-        ctx.rotate(angle);
-        ellipse(0, 0, size * 1.42, size, glaze(-size,-size,size,size,"#efb6a5",color), "#fff5f1");
-        ellipse(0, 0, size * .68, size * .37, color);
-        ctx.restore();
-      } else {
-        ellipse(x, y, size, size, color);
-      }
-    }
-  }
-
-  function glaze(x1, y1, x2, y2, ...colors) {
-    const paint = ctx.createLinearGradient(x1, y1, x2, y2);
-    colors.forEach((color, i) => paint.addColorStop(i / (colors.length - 1), color));
-    return paint;
-  }
-
-  function callout(name, x, y, anchorX, anchorY, color = ink) {
-    ctx.font = "700 15px system-ui, sans-serif";
-    const half = ctx.measureText(name).width / 2 + 9;
-    const edgeY = y + (anchorY > y ? 11 : -11);
-    line([[x, edgeY], [anchorX, anchorY]], "#526c70a0", 1);
-    ellipse(anchorX, anchorY, 2.5, 2.5, "#577476", "#f9fcfa");
-    box(x - half, y - 11, 2 * half, 22, "#fffffff2", "#bdceca", 10);
-    label(name, x, y, color, 15);
-  }
-
-  function mouth(s) {
-    const progress = clamp(s.progress ** (1.65 - s.peristalsis / 90));
-    const chewing = s.starch || progress < .12;
-    const travel = clamp((progress - .12) / .82);
-    const waveY = 146 + travel * 87 - 19;
-    const tubeX = y => 181 + .43 * (y - 148) - .001 * (y - 148) ** 2;
-    const pinch = y => chewing ? 0 : 8.5 * Math.exp(-((y - waveY) ** 2) / 126);
-
-    shape("M194 147C216 159 216 179 249 184C284 190 304 221 309 277H141C144 243 165 231 159 195C156 177 150 163 141 155Z",
-      glaze(149,161,277,283,"#f9e7da","#ead4c9","#d2b5b1"), "#cfb3ab");
-    shape("M80 30C121 4 183 12 209 47C228 73 227 107 212 132C204 145 202 161 208 181L173 203C155 183 152 159 143 154C128 148 118 157 96 154C84 154 76 149 74 138L67 130L73 120L66 114L70 105L59 102Q54 99 61 91L72 74Q70 51 80 30Z",
-      glaze(74,27,221,173,"#fff4e6","#f2d6c5","#e1b6ae"), "#c6948d", 2.1);
-    shape("M83 85C107 60 146 55 177 74C188 84 192 98 185 110L169 121C170 101 157 98 134 96L82 98Z", "#edb6b1", "#be807d", 1.4);
-    shape("M83 92C111 78 139 80 162 94M99 93C127 87 146 90 160 101", null, "#f9dfcb", 3);
-    shape("M72 112Q119 103 158 110Q172 112 181 125L181 144Q163 137 147 136Q111 142 74 127Z",
-      glaze(73,109,157,142,"#9e595f","#693d52","#9e6473"), "#a9656f", 1.4);
-
-    const jaw = chewing ? 3.5 * (.5 + .5 * Math.sin(s.t * 13)) : 0;
-    ctx.save();
-    ctx.translate(0, jaw);
-    shape("M83 129Q94 119 114 122Q143 119 154 130Q141 143 111 144Q91 143 83 137Z",
-      glaze(87,123,114,145,"#f4a8a5","#ca727c","#ad6573"), "#ae626f", 1.3);
-    shape("M96 130Q123 124 139 128", null, "#ffcfbe", 2);
-    for (let i = 0; i < 5; i++) {
-      box(78 + i * 9, 121 + i * .37, 8, 7, "#fff0d7", "#ca9f8f", 2);
-    }
-    ctx.restore();
-    for (let i = 0; i < 6; i++) {
-      box(77 + i * 9, 107 - Math.sin(i / 5 * Math.PI) * 2, 8, 10, glaze(78,105,78,117,"#fff9ea","#e8c7ae"), "#c89585", 2);
-    }
-    shape("M75 103Q147 91 167 108M144 50Q191 58 198 92", null, "#fff9efaa", 3);
-
-    const left = [];
-    const right = [];
-    for (let y = 145; y <= 244; y += 3) {
-      const x = tubeX(y);
-      const radius = 14 - pinch(y);
-      left.push([x - radius, y]);
-      right.unshift([x + radius, y]);
-    }
-    const side = points => points.map(point => point.join(",")).join(" L");
-    shape("M" + side(left) + " L" + side(right) + " Z",
-      glaze(156,163,224,169,"#a65569","#e8aaaa","#c77b88"), "#a9616f", 2);
-    shape("M" + side(left.map(([x,y]) => [x + 4,y])) + " L" + side(right.map(([x,y]) => [x - 4,y])) + " Z",
-      glaze(171,160,215,190,"#93616e","#743e54","#a45e72"));
-    shape("M155 112C169 112 183 122 186 143L185 149L171 149Q168 130 153 128Z",
-      glaze(153,110,190,149,"#c98486","#8a4d65","#c98486"), "#a9616f", 1.5);
-    shape("M161 124Q176 132 178 148", null, "#6d3c50", 6);
-    for (let y = 153; y < 231; y += 7) {
-      const x = tubeX(y);
-      const highlight = pinch(y) > 4 ? "#ffb79e" : "#ffd8cc76";
-      line([[x - 13 + pinch(y), y], [x - 10 + pinch(y), y + 3]], highlight, 1.8);
-      line([[x + 13 - pinch(y), y], [x + 10 - pinch(y), y + 3]], highlight, 1.8);
-    }
-    shape("M200 232Q225 237 230 223C251 202 280 207 283 228C294 255 265 276 236 278C209 281 183 269 171 275L164 262Q180 252 197 255Q209 255 200 232Z",
-      glaze(177,213,272,269,"#fcd2ba","#de8e90","#ae5c70"), "#9d5865", 2);
-    shape("M210 240Q223 246 235 230C251 215 272 220 274 237C275 254 253 268 234 267Q219 268 204 260Z", "#af5968", "#eea3a0", 2);
-    shape("M240 231Q263 226 267 239M223 251Q250 257 265 243M223 256Q248 264 257 256", null, "#f1a19d", 2);
-
-    const foodY = 149 + clamp((travel - .18) / .74) * 91;
-    let x = tubeX(foodY);
-    let y = foodY;
-    let tilt = 1.1;
-    if (chewing) {
-      x = 110 + Math.sin(s.t * 6) * 2;
-      y = 120 + jaw / 2;
-      tilt = .2;
-    } else if (travel < .18) {
-      x = mix(110, tubeX(149), travel / .18);
-      y = mix(120, 149, (travel / .18) ** 2);
-      tilt = .45;
-    } else if (travel > .92) {
-      x = mix(x, 244, (travel - .92) / .08);
-      y = mix(y, 243, (travel - .92) / .08);
-    }
-
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(tilt);
-    ellipse(0, 0, chewing ? 10 : 11, chewing ? 4.8 : 6, glaze(-8,-5,7,6,"#f9d16d","#c77c2e","#975127"), "#915126");
-    for (const [dx,dy] of [[-5,0],[1,2],[5,-1]]) ellipse(dx, dy, 1.25, .9, "#fff0bc");
-    ctx.restore();
-    if (chewing) {
-      for (let i = 0; i < 4; i++) {
-        const droplet = cycle(i / 4 + s.t * .63);
-        ellipse(133 - 18 * droplet, 110 + 11 * droplet, 2.5, 1.5, "#7fc9c7");
-      }
-    }
-
-    callout("입안", 41, 144, 81, 125);
-    callout("식도 근육", 86, 208, 191, 186);
-    callout("위", 294, 253, 268, 240);
-    if (s.starch) {
-      line([[125,119],[263,101],[294,101]], "#93ada7", 1.5, true);
-      starchDetail(s, 304, 48);
-      return s.progress < .33
-        ? "음식물이 씹혀 침과 섞이고, 침 아밀레이스가 긴 녹말 사슬에 작용합니다."
-        : "침 아밀레이스가 녹말 사슬의 일부 결합을 끊어 더 짧은 당 사슬과 엿당을 만듭니다.";
-    }
-
-    box(320, 51, 206, 189, "#fffffff0", "#bdceca");
-    label(chewing ? "씹기와 침 분비" : "식도의 연동 운동", 423, 78, teal, 18);
-    const bandCenter = 382 + 119 * travel;
-    const band = v => chewing ? 0 : 15 * Math.exp(-((v - bandCenter + 32) ** 2) / 310);
-    const upper = [];
-    const lower = [];
-    for (let v = 337; v <= 509; v += 4) {
-      upper.push([v, 108 + band(v)]);
-      lower.unshift([v, 167 - band(v)]);
-    }
-    shape("M" + side(upper) + " L" + side(lower) + " Z", glaze(330,110,330,169,"#e3a8a3","#9f5a6e","#efb2a1"), "#aa6473", 1.5);
-    shape("M" + side(upper.map(([v,h]) => [v,h + 9])) + " L" + side(lower.map(([v,h]) => [v,h - 9])) + " Z", "#6e4355");
-    ellipse(chewing ? 376 : bandCenter, 137, 15, 8, glaze(369,132,385,144,"#ffd685","#b2722c"), "#824e2c", .13);
-    label(chewing ? "침과 섞이는 음식물" : travel < .9 ? "음식물 뒤쪽이 수축" : "음식물이 위로 도착", 423, 202, ink, 16);
-    if (chewing) return "이가 음식물을 작게 부수고 침이 음식물과 섞입니다.";
-    if (travel < .9) return "음식물 뒤쪽의 식도 근육이 좁아지면서 음식물을 위(胃) 쪽으로 밀어냅니다.";
-    return "식도를 지나온 음식물이 위로 들어갑니다.";
-  }
-
-  function starchDetail(s, x, y) {
-    box(x, y, 236, 195, "#fffffff5", "#a9c4b9");
-    label("확대 · 녹말 사슬", x + 118, y + 23, ink, 17);
-    const separation = clamp((s.progress - .34) / .39) * 17;
-    const enzymeY = y + 72 + 26 * Math.sin(clamp(s.progress / .55) * Math.PI);
-    shape("M" + (x+82) + " " + enzymeY + "q5 -19 26 -15q18 0 24 18l-12 7l-9 -5l-10 7q-13 -1 -19 -12Z",
-      glaze(x+105,enzymeY-18,x+127,enzymeY+13,"#9bdbca","#39897b"), "#387b70");
-    label("침 아밀레이스", x + 150, y + 53, teal, 14);
-    const molecules = Array.from({length: 7}, (_, i) => [
-      x + 28 + i * 28 + (i < 4 ? -separation : separation),
-      y + 116 + (i % 2 ? -5 : 5)
-    ]);
-    molecules.slice(1).forEach((point, i) => {
-      if (i === 3 && separation > 4) return;
-      line([molecules[i], point], "#ae772f", 3);
-    });
-    for (const [mx,my] of molecules) {
-      ellipse(mx,my,8,8,glaze(mx-5,my-6,mx+6,my+6,"#ffdf8f","#c68030"),"#a46a30");
-    }
-    const [edgeX] = molecules[3];
-    if (separation < 6) line([[edgeX+14,y+94],[edgeX+14,y+137]], teal, 2, true);
-    label(separation > 4 ? "짧아진 당 사슬" : "결합이 끊어지는 위치", x + 118, y + 165, teal, 15);
-  }
-
-  function stomach(s) {
-    const turn = cycle(s.t * (.23 + s.stomachRate / 150));
-    const squeeze = Math.sin(turn * Math.PI) ** 2;
-    const outer = "M192 28C204 23 220 25 230 31L231 91C249 71 271 55 304 68C352 84 370 127 352 174C335 214 287 252 224 237C195 230 174 207 147 215L108 229L101 204L137 182C159 173 183 178 189 149C199 112 186 63 192 28Z";
-    const inner = "M206 88Q209 116 211 134C219 105 257 77 286 82C336 86 354 131 336 173C316 215 270 238 230 219C199 204 179 190 153 195L120 212L150 200C171 188 197 171 203 145Z";
-    shape(outer, glaze(127,54,341,226,"#ffd9bc","#ecaaa1","#c9757c","#95566c"), "#9e5563", 2.4);
-    shape("M203 32L211 78M218 33L220 80", null, "#ffe4ca", 2);
-    const lumen = shape(inner, glaze(222,83,326,223,"#f2bcac","#bc6d7b","#734253"), "#a66070", 2.3);
-    ctx.save();
-    ctx.clip(lumen);
-    const fluidY = 173 + 4 * Math.sin(s.t * 3);
-    shape("M131 " + fluidY + "Q180 " + (fluidY-13) + " 230 " + fluidY + "T340 " + fluidY + "L357 256H120Z",
-      glaze(240,fluidY,240,243,"#f2aa6b94","#cf77547b"));
-    for (let i = 0; i < 7; i++) {
-      const y = 115 + i * 15;
-      const lift = Math.sin(turn * Math.PI * 2 - i * .56) * 5;
-      shape("M"+ (211 + Math.sin(i) * 10) +" "+y+"q34 "+(lift-18)+" 64 -5q27 15 63 -7", null, i % 2 ? "#f7c1ac8a" : "#8f52697a", 2.5);
-    }
-    for (let i = 0; i < 12; i++) {
-      const angle = s.t * (.73 + s.stomachRate / 61) + i * 1.75;
-      const reach = 20 + 10 * (i % 4);
-      const x = 264 + Math.cos(angle) * reach - squeeze * 10;
-      const y = 171 + Math.sin(angle) * reach * .62;
-      const size = i % 3 === 0 ? 4.5 - squeeze * 1.3 : 2.6;
-      ellipse(x, y, size * 1.4, size, glaze(x-3,y-3,x+3,y+3,"#ffd58b","#ba6f35"), "#894832", angle);
-    }
-    ctx.restore();
-    const waveX = 313 - turn * 130;
-    if (turn >= .09 && turn <= .83) {
-      shape("M"+ (waveX-15) +" "+ (222 + Math.sin(turn*4)*10) +"q14 -5 26 -21", null, "#6d425981", 7);
-      shape("M"+ (waveX-16) +" "+ (219 + Math.sin(turn*4)*10) +"q14 -5 26 -21", null, "#ffc5a7", 3);
-    }
-    if (turn > .76) flow([[190,199],[168,201],[146,205],[117,218]], turn * 2, "#edb04f", 3, 3.1);
-    callout("식도", 155, 36, 194, 55);
-    callout("유문", 91, 255, 145, 206);
-    callout("위벽 주름", 271, 259, 274, 213);
-    box(374, 88, 158, 109, "#fffffff3", "#c1d1ca", 14);
-    label(s.starch ? "산성인 위액" : "위벽의 움직임", 453, 110, ink, 16);
-    if (s.starch) {
-      const fading = clamp(s.progress / .42);
-      ellipse(409, 150, 12, 12, glaze(400,142,415,157,"#ffe6cb","#dc9b84"), "#b37768");
-      label("산", 409, 150, "#843e44", 12);
-      ctx.globalAlpha = 1 - fading * .66;
-      ellipse(446, 150, 12, 12, "#83cbbb", "#387b70");
-      label("효소", 446, 150, "#214e46", 11);
-      ctx.globalAlpha = 1;
-      label("침 아밀레이스 활성 ↓", 453, 177, teal, 14);
-      return "내용물이 산성 위액과 섞이면서 침 아밀레이스의 활성이 낮아져 녹말 분해가 줄어듭니다.";
-    }
-    label(turn > .76 ? "유문이 열림" : squeeze > .36 ? "위벽이 수축 중" : "위벽이 이완 중", 453, 150, red, 16);
-    label(turn > .76 ? "십이지장으로 이동" : "내용물과 위액 혼합", 453, 175, ink, 13);
-    return turn > .76 ? "섞인 내용물의 일부가 유문을 지나 십이지장으로 나갑니다." :
-      squeeze > .36 ? "위벽의 수축이 내용물을 위액과 섞고, 큰 덩어리가 작아집니다." :
-      "위벽이 이완합니다. 내용물과 위액이 퍼지고 다음 수축이 이어집니다.";
-  }
-
-  function intestine(s) {
-    const villi = "M18 211Q33 209 38 191C48 172 44 112 71 111C98 110 91 183 118 188Q140 189 145 153C151 120 148 57 181 56C218 54 204 147 225 178Q237 196 254 177C271 154 262 113 286 107C315 99 307 157 329 179Q342 196 359 199L359 261H18Z";
-    shape(villi, glaze(110,60,206,247,"#fff1d8","#efb89b","#db8981"), "#ab6867", 2.3);
-    shape("M30 210Q55 205 57 160Q60 111 76 121M128 195Q161 179 163 116Q164 67 184 67M243 187Q275 182 277 137Q279 115 290 116",
-      null, "#ffe2c7", 4);
-    for (const [x,y] of [[41,183],[43,170],[45,157],[47,143],[52,129],[63,116],[76,117],[86,129],[92,143],[95,157],[146,143],[147,128],[149,114],[151,101],[155,85],[161,71],[171,62],[183,60],[194,65],[202,78],[207,92],[209,106],[211,120],[213,136],[215,151],[269,156],[273,140],[277,125],[285,115],[296,111],[304,121],[309,137]]) {
-      ellipse(x, y, 2.5, 4, "#ad5e676c", null, .18);
-    }
-    const capillaries = "M27 244Q96 235 120 236Q166 229 167 172L173 118Q185 90 192 120L202 183Q203 224 238 232L359 238Q413 233 443 167";
-    shape(capillaries, null, "#ab526d", 15);
-    shape(capillaries, null, "#efa5ac", 10);
-    shape("M34 240Q66 223 61 169Q58 133 73 133Q85 143 81 178Q83 222 116 235M246 235Q270 218 277 185Q277 138 289 131Q302 139 299 174Q302 207 328 232",
-      null, "#c77284", 6);
-    shape("M441 101C465 82 510 83 535 103C551 122 533 147 497 160C466 172 416 179 422 145Q424 122 441 101Z",
-      glaze(434,97,520,163,"#eab397","#bd706c","#965567"), "#925963", 2.2);
-    shape("M478 102Q501 117 493 151M447 156Q460 148 479 146", null, "#f2c5ae90", 2);
-    const vessel = [[168,124],[179,106],[188,128],[197,175],[208,212],[242,233],[320,235],[363,237],[402,220],[442,166]];
-    flow(vessel, s.t * .34, "#a15065", 6, 3.8, true);
-    flow(vessel, s.t * .34 + .04, "#ffd17a", 6, 3);
-    const cleaving = s.starch && s.progress < .43;
-    if (s.starch) {
-      const split = 5 + clamp(s.progress / .43) * 15;
-      if (cleaving) line([[107-split,69],[107+split,69]], gold, 3);
-      for (const side of [-1, 1]) ellipse(107 + side * split, 69, 6, 6, "#efbd59", "#ae722d");
-      label(cleaving ? "엿당" : "포도당", 107, 45, gold, 15);
-    }
-    if (!cleaving) flow([[115,82],[137,109],[155,116],[169,122]], s.t * .62, "#e1a53a", 3, 4);
-    callout("소장 융털", 198, 29, 182, 55);
-    callout("모세혈관", 245, 169, 200, 176);
-    callout("간문맥", 385, 269, 385, 233);
-    label("간", 486, 126, "#592e3b");
-    if (s.starch) {
-      return cleaving ? "소장 상피 표면의 효소가 엿당을 두 개의 포도당으로 나눕니다." :
-        "포도당이 융털 상피를 지나 모세혈관에 들어가고 간문맥을 따라 간으로 이동합니다.";
-    }
-    return cycle(s.t / 3) < .48 ? "포도당과 아미노산이 융털의 상피를 지나 모세혈관에 들어갑니다." :
-      "영양소를 실은 혈액이 간문맥을 따라 간으로 이동합니다.";
-  }
-
-  function heart(s, valveOnly) {
-    const beat = cycle(s.t * (valveOnly ? .46 : .56 + s.exercise / 135));
-    const isFilling = beat < .49;
-    const pulse = isFilling ? 0 : Math.sin((beat - .49) / .51 * Math.PI);
-    if (!valveOnly) {
-      shape("M29 94L158 94M154 211L100 211L100 262L34 262", null, "#ead0d6", 22);
-    }
-    shape("M530 94L398 94M397 211C430 211 452 217 452 235L452 250Q452 262 473 262L525 262", null, "#dca2a2", 24);
-    shape("M530 94L398 94M397 211C430 211 452 217 452 235L452 250Q452 262 473 262L525 262", null, "#f8cbc3", 13);
-    if (!valveOnly) {
-      shape("M176 86C169 52 239 52 268 73C296 52 367 45 396 95C427 147 408 228 313 277C273 286 185 237 163 188Q142 140 176 86Z",
-        glaze(170,82,358,254,"#f7cbb5","#e6a29e","#c7818d"), "#b67883", 2.5);
-      shape("M255 77Q270 112 272 156Q271 205 308 268", null, "#a66376", 6);
-      shape("M263 83Q275 115 279 158Q285 218 308 247", null, "#f5c4b3", 3.2);
-    }
-    function ventricle(x, d, wall, cavity) {
-      ctx.save();
-      ctx.translate(x, 163);
-      ctx.scale(1 - pulse * .11, 1 - pulse * .12);
-      ctx.translate(-x, -163);
-      shape(d, glaze(x-45,156,x+32,244,"#ffe6d4",cavity,wall), wall, 5);
-      shape(d, null, "#ffd1b09a", 2);
-      ctx.restore();
-    }
-
-    if (!valveOnly) {
-      shape("M152 88C158 61 200 46 233 57Q261 64 265 90L245 140Q218 155 185 135C168 128 151 111 152 88Z", "#f6dce1", "#a85f79", 4);
-      shape("M167 98C178 71 217 63 240 76M184 124Q207 140 239 125", null, "#c992a3", 2.8);
-      ventricle(211, "M175 152Q209 146 240 157Q245 207 283 251L300 272Q222 256 185 223Q155 194 175 152Z", "#a85f79", "#f1c3cf");
-      label("우심방", 211, 88);
-      label("우심실", 211, 204);
-      label("온몸에서", 62, 65, violet, 16);
-      label("폐로", 51, 286, violet, 16);
-    }
-    shape("M294 71C329 49 384 49 395 82Q410 112 377 131Q356 158 312 144Q285 135 285 109Q282 81 294 71Z", "#ffd9d9", "#b65765", 4);
-    ventricle(340, "M294 155Q334 151 368 150C412 153 408 205 374 236Q348 260 311 273C285 249 267 194 294 155Z", "#b65765", "#fac9c8");
-    shape("M292 112C290 92 318 67 359 68M300 130Q324 144 349 136", null, "#ebb1a9", 2.8);
-    label("좌심방", 340, 88);
-    label("좌심실", 340, 204);
-    label("폐에서", 502, 65, red, 16);
-    label("온몸으로", 498, 286, red, 16);
-    const gates = valveOnly ? [340] : [211, 340];
-    for (const x of gates) {
-      const reach = isFilling ? 12 : 0;
-      const tipY = isFilling ? 155 : 141;
-      line([[x - 25, 124], [x - reach, tipY]], "#9a527c", 4);
-      line([[x + 25, 124], [x + reach, tipY]], "#9a527c", 4);
-    }
-    label(isFilling ? "판막 열림" : "판막 닫힘", valveOnly ? 219 : 277, 145, violet, 14);
-    if (isFilling) {
-      const left = [[520,94],[412,94],[340,94],[340,151],[340,202]];
-      const right = [[38,94],[148,94],[211,94],[211,151],[211,202]];
-      arrow(left, red, true);
-      flow(left, beat / .49, red, 4, 5, true);
-      if (!valveOnly) { arrow(right, violet, true); flow(right, beat / .49, violet, 4, 5, true); }
-    } else {
-      const left = [[342,212],[410,212],[452,212],[452,263],[524,263]];
-      const right = [[211,212],[150,212],[100,212],[100,263],[36,263]];
-      arrow(left, red, true);
-      flow(left, (beat - .49) * 2, red, 4, 5, true);
-      if (!valveOnly) { arrow(right, violet, true); flow(right, (beat - .49) * 2, violet, 4, 5, true); }
-    }
-    return isFilling ? "심실이 이완해 압력이 낮아지면 판막이 열려 혈액이 심방에서 심실로 들어옵니다." :
-      (valveOnly ? "좌심실이 수축하고 승모판이 닫혀 좌심방 쪽으로의 역류를 막습니다. 혈액은 대동맥으로 나갑니다." :
-        "심실이 수축해 우심실은 혈액을 폐로, 좌심실은 혈액을 온몸으로 보냅니다.");
-  }
-
-  function gas(s, scene) {
-    const lung = scene === "lungs" || (scene === "gas" && cycle(s.t / 6) < .5);
-    if (lung) {
-      shape("M69 78L112 79C131 59 157 49 182 54C207 49 227 77 221 100C246 116 243 152 222 159C222 193 185 211 158 189C128 208 82 206 73 165C56 148 61 126 77 115L60 107Z",
-        glaze(78,72,216,194,"#ffe9cd","#ebb3a4","#bb7f85"), "#aa747b", 2.8);
-      shape("M79 91Q124 101 133 77Q163 56 185 66C202 62 218 83 209 102Q233 117 225 142Q219 149 210 151Q211 181 187 191Q170 197 155 180Q118 197 93 180Q74 159 82 139Q94 127 91 110Z",
-        glaze(114,81,188,193,"#fcf0e5","#f9d6c2","#dfa89c"), "#be848a", 2);
-      shape("M101 117Q126 124 122 163M154 87Q179 88 187 108M175 162Q197 176 205 157", null, "#fff1dd", 3);
-      label("폐포 속 공기", 151, 128);
-    } else {
-      for (const [x, y] of [[105,86],[165,96],[101,149],[171,156]]) {
-        ellipse(x,y,33,25,glaze(x-23,y-25,x+19,y+17,"#fff1df","#f3c6b5","#d6979a"),"#a66d67",-.25);
-        ellipse(x,y,10,7,glaze(x-7,y-6,x+6,y+4,"#e9abab","#a9657a"),"#b7798a");
-      }
-      label("조직 세포", 140, 217);
-    }
-    const vessel = "M439 43C383 67 390 139 404 173Q413 213 452 231";
-    shape(vessel, null, "#b46c84", 63);
-    shape(vessel, null, glaze(383,111,457,168,"#b96f86","#ffd4c7","#db929d","#9c657c"), 57);
-    shape(vessel, null, glaze(387,95,447,188,"#eca1a6","#ffdcd2","#c6818d"), 41);
-    flow([[416, 66], [408, 139], [421, 215]], s.t * .38, red, 5, 7, true);
-    label("모세혈관", 424, 256);
-    const oxygen = [[214, 96], [289, 96], [389, 96]];
-    const carbon = [[385, 166], [281, 166], [215, 166]];
-    if (!lung) { oxygen.reverse(); carbon.reverse(); }
-    arrow(oxygen, blue, true);
-    arrow(carbon, violet, true);
-    const activity = lung ? s.ventilation : s.metabolism;
-    flow(oxygen, s.t * (.25 + activity / 190), blue, 2 + Math.floor(activity / 24), 5);
-    flow(carbon, s.t * .52, violet, 3, 5);
-    label("O₂", 288, 76, blue);
-    label("CO₂", 288, 191, violet);
-    return lung ? "폐포에서는 산소가 혈액으로, 이산화 탄소가 폐포 안으로 확산합니다." :
-      "조직에서는 산소가 혈액에서 세포로, 이산화 탄소가 세포에서 혈액으로 이동합니다.";
-  }
-
-  function renal(s, scene) {
-    const filtering = scene === "renal_filter";
-    const exchange = scene === "renal_exchange";
-    ellipse(106,125,79,67,glaze(41,69,151,180,"#fff1d5","#edbba7","#ca8d86"),"#a87168");
-    ellipse(106,121,68,53,glaze(44,73,142,168,"#f8ddcd","#cb818b","#a6637b"),"#b77980");
-    shape("M43 143C58 180 123 193 147 169", null, "#fff1d9", 3.2);
-    const loops = "M19 97C52 92 53 71 96 80C151 81 161 156 114 158C60 166 49 104 88 101C124 92 143 135 112 141C78 153 73 114 99 111C143 100 144 75 185 74L222 74";
-    shape(loops, null, "#a94969", 12);
-    shape(loops, null, glaze(58,83,152,151,"#fed2c0","#d47d8d","#eda2a4","#b6657b"), 8);
-    shape("M60 113C37 86 79 71 113 87C142 102 157 124 128 139C104 153 104 124 122 117M76 150Q95 177 128 158Q146 145 147 124",
-      null, "#ad4f70", 8);
-    shape("M60 113C37 86 79 71 113 87C142 102 157 124 128 139C104 153 104 124 122 117M76 150Q95 177 128 158Q146 145 147 124",
-      null, "#e2a0a2", 4);
-    const tube = "M134 171Q178 197 213 183Q241 169 258 194L280 230Q307 268 324 227L354 160Q368 133 395 146L490 165L490 250";
-    shape(tube, null, "#dd9c75", 29);
-    shape(tube, null, glaze(151,142,363,244,"#ffeed2","#f6d2b3","#e7ad9b","#f8d0ad"), 22);
-    shape(tube, null, "#ffeed466", 11);
-    shape("M209 74Q300 61 379 96L517 99", null, "#d7899d", 24);
-    shape("M209 74Q300 61 379 96L517 99", null, "#f3b6bf", 16);
-    flow([[28,97],[60,84],[96,80],[137,103],[151,132],[113,158],[74,143],[81,104],[112,100],[144,90],[182,74],[213,74]], s.t * .32, red, 6, 5, true);
-    flow([[211,74],[285,74],[369,94],[441,98],[517,98]], s.t * .27, red, 6, 5, true);
-    label("사구체", 102, 42);
-    label("보먼주머니", 105, 213);
-    label("세뇨관", 267, 278);
-    label("주변 혈관", 368, 48, red);
-    label("집합관", 481, 278);
-    if (filtering) {
-      const path = [[111,131],[123,151],[139,171],[170,185],[199,189]];
-      arrow(path, blue, true);
-      flow(path, s.t * (.33 + s.bloodPressure / 110), blue, 2 + Math.floor(s.bloodPressure / 20), 4);
-      return "여과막을 통과한 물과 작은 용질은 보먼주머니에 모입니다. 적혈구와 대부분의 혈장 단백질은 혈관에 남습니다.";
-    }
-    if (exchange) {
-      const back = [[250,183],[247,138],[242,82]];
-      const inwards = [[368,92],[358,119],[351,160]];
-      arrow(back, teal, true);
-      arrow(inwards, violet, true);
-      flow(back, s.t * .56, teal, 4, 4);
-      flow(inwards, s.t * .56, violet, 3, 4);
-      label("재흡수", 224, 131, teal, 15);
-      label("분비", 395, 121, violet, 15);
-      return "포도당 등은 세뇨관에서 혈액으로 돌아가고, 일부 물질은 혈액에서 세뇨관 안으로 이동합니다.";
-    }
-    const water = [[490,202],[469,166],[451,132],[435,99]];
-    arrow(water, blue, true);
-    flow(water, s.t * .5, blue, Math.ceil(s.adh / 13), 4);
-    flow([[489,166],[490,204],[490,248]], s.t * .43, gold, 2 + Math.floor((100 - s.adh) / 23), 4);
-    label("물", 449, 193, blue, 15);
-    return s.adh > 65 ? "ADH가 높아 집합관에서 혈액 쪽으로 돌아가는 물이 많아지고, 소변은 농축됩니다." :
-      "ADH가 낮아지면 집합관에서 혈액 쪽으로 돌아가는 물이 줄고, 더 묽은 소변이 만들어집니다.";
-  }
-
-  function ducts(s, liver) {
-    const fluid = liver ? "#697f31" : "#2b9284";
-    const duodenum = "M431 44C487 67 502 95 486 146C475 178 451 190 461 218Q474 240 504 241";
-    shape(duodenum, null, "#985c64", 51);
-    shape(duodenum, null, glaze(436,40,503,232,"#eeb6a5","#d99793","#f1be9e","#c87981"), 45);
-    shape(duodenum, null, glaze(444,42,504,227,"#ad6a6e","#f3b194","#a66275"), 26);
-    for (let i = 0; i < 5; i++) {
-      const y = 108 + i * 15;
-      const x = 487 - Math.max(i-1,0) * 7;
-      shape("M"+(x-10)+" "+(y+4)+"q12 -13 22 -4", null, "#fad0b966", 2.4);
-    }
-    if (liver) {
-      shape("M48 85C87 52 150 42 191 52C217 58 254 53 283 72C328 100 278 143 226 131C168 119 146 167 89 157C45 150 28 118 48 85Z",
-        glaze(65,68,250,150,"#edb397","#c38277","#a46068"), "#8e5360", 2.5);
-      shape("M189 54Q215 86 195 117M64 111Q112 70 163 68", null, "#fbd2b88a", 3);
-      ellipse(204, 144, 15, 25, glaze(193,122,215,162,"#dde397","#8b9c54","#5e7941"), "#5c7242", .37);
-      label("간", 123, 104);
-      callout("쓸개", 152, 179, 199, 153, fluid);
-    } else {
-      const body = shape("M65 120C82 105 92 119 109 111Q126 90 144 102Q155 91 174 98Q188 81 211 94Q229 83 248 96Q264 86 280 101Q299 92 311 106C330 94 351 111 361 129Q383 150 370 171Q381 189 363 202Q336 217 319 197C302 203 283 190 273 180Q244 185 226 169Q202 181 186 165Q163 177 147 158Q130 171 104 153Q78 158 65 141Q53 131 65 120Z",
-        glaze(127,94,288,195,"#fce4b3","#eac189","#ce996d","#af7461"), "#ad765c", 2.6);
-      ctx.save();
-      ctx.clip(body);
-      for (let i = 0; i < 37; i++) {
-        const x = 75 + (i % 13) * 24 + Math.sin(i * 6) * 8;
-        const y = 105 + Math.floor(i/13) * 46 + Math.cos(i * 5) * 12;
-        ellipse(x,y,15,10,glaze(x-7,y-6,x+7,y+8,"#f9daa47f","#b7726775"),"#ad79574f", .4);
-      }
-      ctx.restore();
-      shape("M124 118L138 139M185 153L202 132M226 107L245 134M275 158L288 141M327 121L342 152M343 186L352 157",
-        null, "#44877a9c", 3.2);
-      callout("이자", 213, 69, 218, 104);
-    }
-    const route = liver ? [[212,152],[286,156],[351,146],[432,131],[480,131]] :
-      [[103,135],[176,139],[244,134],[286,141],[346,152],[404,157],[480,143]];
-    line(route, liver ? "#768447" : "#758660", 10);
-    line(route, liver ? "#b4c481" : "#e3e5a8", 6);
-    flow(route, s.t * .55, fluid, 6, 3.8);
-    if (!liver) {
-      const contents = [[479,145],[476,169],[466,188],[463,213],[482,231]];
-      flow(contents, s.t * .41, fluid, 4, 3);
-      if (s.starch) {
-        const split = clamp((s.progress - .48) / .26) * 9;
-        const chain = Array.from({length: 4}, (_,i) => [474 - i*2, 156 + i*15 + (i < 2 ? -split : split)]);
-        chain.slice(1).forEach((point, i) => {
-          if (i !== 1 || split < 3) line([chain[i], point], gold, 2.7);
-        });
-        for (const [x,y] of chain) ellipse(x,y,5.5,5.5,"#f7c572","#925b2d");
-        callout(split < 3 ? "남은 녹말" : "짧아진 당 사슬", 408, 83, 474, 155, gold);
-      } else {
-        flow(contents, s.t * .36, "#edb267", 4, 5);
-      }
-    }
-    callout(liver ? "쓸개즙" : "이자관", 302, 236, 315, liver ? 151 : 148, fluid);
-    callout("십이지장", 453, 270, 470, 223);
-    if (liver) return "쓸개에 저장된 쓸개즙이 십이지장으로 흘러 지방이 작은 방울로 나뉘도록 돕습니다.";
-    if (s.starch) {
-      return s.progress < .48 ? "이자에서 나온 아밀레이스가 이자관을 지나 십이지장 안으로 들어갑니다." :
-        "십이지장에 도착한 이자 아밀레이스가 녹말을 더 작은 당 사슬과 엿당으로 나눕니다.";
-    }
-    return "소화 효소가 들어 있는 이자액이 이자관을 따라 십이지장으로 이동합니다.";
-  }
-
-  function colon(s) {
-    shape("M95 220Q70 201 76 116Q75 75 133 73L371 73Q435 74 435 133L435 189Q435 221 388 226Q355 230 355 260", null, "#bd7966", 64);
-    shape("M95 220Q70 201 76 116Q75 75 133 73L371 73Q435 74 435 133L435 189Q435 221 388 226Q355 230 355 260", null, glaze(88,65,435,229,"#ffd7b5","#e5a698","#f5bc9f","#cb8281"), 52);
-    for (const x of [153, 194, 235, 276, 317, 358]) {
-      shape("M" + x + " 52q-14 20 0 39", null, "#a8697069", 4);
-      shape("M" + (x+4) + " 54q-11 19 0 36", null, "#ffd8ba", 2);
-    }
-    const route = [[82,195],[78,120],[112,76],[207,73],[295,73],[385,78],[435,127],[435,196],[386,226],[356,256]];
-    flow(route, s.t * .18, gold, 6, 7);
-    for (const x of [160,233,304,377]) {
-      const water = [[x, 93], [x, 118], [x, 145]];
-      arrow(water, blue, true);
-      flow(water, s.t * .55 + x / 100, blue, 2, 4);
-    }
-    label("대장 속 내용물", 256, 29, gold);
-    label("흡수되는 물", 263, 172, blue);
-    return "내용물이 대장을 지나는 동안 물과 전해질 일부가 장벽을 통해 흡수됩니다.";
-  }
-
-  function bladder(s) {
-    const phase = cycle(s.t / 5.6);
-    const removing = phase > .69;
-    const level = removing ? 1 - (phase - .69) / .31 : phase / .69;
-    shape("M127 41Q111 124 187 150M422 41Q436 124 359 150M276 201L276 265", null, "#db9c7c", 16);
-    const bag = shape("M192 123C223 103 335 104 364 123C395 165 349 214 279 225C203 215 162 173 192 123Z", glaze(213,115,343,218,"#fff5df","#f2cbaa","#db9d91"), "#b87869", 3);
-    ctx.save();
-    ctx.clip(bag);
-    const water = 217 - 85 * level;
-    shape("M170 " + water + " Q228 " + (water - 6) + " 280 " + water + " T386 " + water + " L386 239H170Z", glaze(257,water,257,water+75,"#f9cd67","#df993d","#b56e32"));
-    shape("M170 " + water + " Q228 " + (water - 6) + " 280 " + water + " T386 " + water, null, "#ffebad", 2);
-    ctx.restore();
-    if (removing) {
-      flow([[276,205],[276,235],[276,267]], s.t * .7, gold, 4, 5);
-    } else {
-      flow([[127,43],[123,92],[144,128],[185,148]], s.t * .41, gold, 4, 4);
-      flow([[422,43],[429,92],[405,128],[362,148]], s.t * .41, gold, 4, 4);
-    }
-    label("요관", 99, 25);
-    label("요관", 448, 25);
-    label("방광", 280, 90);
-    label("요도", 321, 251);
-    return removing ? "배뇨 때 방광 근육이 수축하고 소변이 요도로 나갑니다." :
-      "양쪽 콩팥에서 온 소변이 요관을 지나 방광에 모입니다.";
-  }
-
-  function overview(s) {
-    const routes = [
-      { points: [[130,79],[191,79],[221,132],[331,132],[372,81],[427,81]], color: gold, note: "소장에서 흡수된 영양소를 혈액이 세포로 운반합니다." },
-      { points: [[130,217],[191,217],[222,158],[331,158],[371,91],[427,91]], color: blue, note: "폐에서 받아들인 산소가 혈액을 따라 세포로 이동합니다." },
-      { points: [[428,96],[378,101],[333,168],[222,168],[191,223],[130,223]], color: violet, note: "세포에서 나온 이산화 탄소가 혈액을 따라 폐로 돌아갑니다." },
-      { points: [[326,178],[366,222],[427,222]], color: red, note: "간에서 만들어진 요소 등을 혈액이 콩팥으로 운반합니다." }
-    ];
-    const index = Math.min(routes.length - 1, Math.floor(s.progress * routes.length));
-    routes.forEach(route => line(route.points, "#c6d6d2", 3));
-    const route = routes[index];
-    arrow(route.points, route.color);
-    flow(route.points, s.t * (.33 + s.exercise / 150), route.color, 6, 5);
-    box(22, 54, 107, 54, "#fff0ce", "#b87f44");
-    box(22, 192, 107, 54, "#ddefef", "#5c8795");
-    box(222, 111, 107, 68, "#fae0e3", "#aa6676");
-    box(430, 54, 107, 54, "#e4f2e4", "#628e7d");
-    box(430, 192, 107, 54, "#efe2f4", "#8d709a");
-    label("소장", 76, 81);
-    label("폐", 76, 219);
-    label("심장·혈관", 275, 145);
-    label("세포", 483, 81);
-    label("콩팥", 483, 219);
-    return route.note;
-  }
-
-  const scenes = {
-    mouth, stomach, small_intestine: intestine,
-    heart: state => heart(state, false),
-    valves: state => heart(state, true),
-    gas, vessels: gas, lungs: gas,
-    renal_filter: renal, renal_exchange: renal, renal_water: renal,
-    liver: state => ducts(state, true),
-    pancreas: state => ducts(state, false),
-    large_intestine: colon, bladder, integrated: overview
-  };
-
-  return function drawMechanism(scene, width, height, state) {
-    ctx.fillStyle = glaze(0, 0, width, height, "#faf8f2", "#edf5f0", "#e5eeed");
-    ctx.fillRect(0, 0, width, height);
-    const scale = Math.min(width / 560, height / 300);
-    ctx.save();
-    ctx.translate((width - 560 * scale) / 2, (height - 300 * scale) / 2);
-    ctx.scale(scale, scale);
-    const phase = scenes[scene](state, scene);
-    ctx.restore();
-    return phase;
-  };
-}
+const animationDecoderSource = "/*!\nBundled GIF decoder: gifuct-js 2.1.2 and js-binary-schema-parser (MIT).\n\nThe MIT License (MIT)\r\n\r\nCopyright (c) 2015 Matt Way\r\n\r\nPermission is hereby granted, free of charge, to any person obtaining a copy\r\nof this software and associated documentation files (the \"Software\"), to deal\r\nin the Software without restriction, including without limitation the rights\r\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\r\ncopies of the Software, and to permit persons to whom the Software is\r\nfurnished to do so, subject to the following conditions:\r\n\r\nThe above copyright notice and this permission notice shall be included in all\r\ncopies or substantial portions of the Software.\r\n\r\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\r\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\r\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\r\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\r\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\r\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\r\nSOFTWARE.\n\nThe MIT License (MIT)\r\n\r\nCopyright (c) 2015 Matt Way\r\n\r\nPermission is hereby granted, free of charge, to any person obtaining a copy\r\nof this software and associated documentation files (the \"Software\"), to deal\r\nin the Software without restriction, including without limitation the rights\r\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\r\ncopies of the Software, and to permit persons to whom the Software is\r\nfurnished to do so, subject to the following conditions:\r\n\r\nThe above copyright notice and this permission notice shall be included in all\r\ncopies or substantial portions of the Software.\r\n\r\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\r\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\r\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\r\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\r\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\r\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\r\nSOFTWARE.\n*/\n\"use strict\";var GifDecoder=(()=>{var _=(n,e)=>()=>(e||n((e={exports:{}}).exports,e),e.exports);var D=_(y=>{\"use strict\";Object.defineProperty(y,\"__esModule\",{value:!0});y.loop=y.conditional=y.parse=void 0;var J=function n(e,r){var t=arguments.length>2&&arguments[2]!==void 0?arguments[2]:{},a=arguments.length>3&&arguments[3]!==void 0?arguments[3]:t;if(Array.isArray(r))r.forEach(function(s){return n(e,s,t,a)});else if(typeof r==\"function\")r(e,t,a,n);else{var i=Object.keys(r)[0];Array.isArray(r[i])?(a[i]={},n(e,r[i],t,a[i])):a[i]=r[i](e,t,a,n)}return t};y.parse=J;var L=function(e,r){return function(t,a,i,s){r(t,a,i)&&s(t,e,a,i)}};y.conditional=L;var N=function(e,r){return function(t,a,i,s){for(var d=[],u=t.pos;r(t,a,i);){var l={};if(s(t,e,a,l),t.pos===u)break;u=t.pos,d.push(l)}return d}};y.loop=N});var G=_(f=>{\"use strict\";Object.defineProperty(f,\"__esModule\",{value:!0});f.readBits=f.readArray=f.readUnsigned=f.readString=f.peekBytes=f.readBytes=f.peekByte=f.readByte=f.buildStream=void 0;var Q=function(e){return{data:e,pos:0}};f.buildStream=Q;var E=function(){return function(e){return e.data[e.pos++]}};f.readByte=E;var V=function(){var e=arguments.length>0&&arguments[0]!==void 0?arguments[0]:0;return function(r){return r.data[r.pos+e]}};f.peekByte=V;var C=function(e){return function(r){return r.data.subarray(r.pos,r.pos+=e)}};f.readBytes=C;var W=function(e){return function(r){return r.data.subarray(r.pos,r.pos+e)}};f.peekBytes=W;var Y=function(e){return function(r){return Array.from(C(e)(r)).map(function(t){return String.fromCharCode(t)}).join(\"\")}};f.readString=Y;var $=function(e){return function(r){var t=C(2)(r);return e?(t[1]\u003c\u003c8)+t[0]:(t[0]\u003c\u003c8)+t[1]}};f.readUnsigned=$;var ee=function(e,r){return function(t,a,i){for(var s=typeof r==\"function\"?r(t,a,i):r,d=C(e),u=new Array(s),l=0;l\u003cs;l++)u[l]=d(t);return u}};f.readArray=ee;var re=function(e,r,t){for(var a=0,i=0;i\u003ct;i++)a+=e[r+i]&&Math.pow(2,t-i-1);return a},te=function(e){return function(r){for(var t=E()(r),a=new Array(8),i=0;i\u003c8;i++)a[7-i]=!!(t&1\u003c\u003ci);return Object.keys(e).reduce(function(s,d){var u=e[d];return u.length?s[d]=re(a,u.index,u.length):s[d]=a[u.index],s},{})}};f.readBits=te});var R=_(M=>{\"use strict\";Object.defineProperty(M,\"__esModule\",{value:!0});M.default=void 0;var x=D(),o=G(),I={blocks:function(e){for(var r=0,t=[],a=e.data.length,i=0,s=(0,o.readByte)()(e);s!==r&&s;s=(0,o.readByte)()(e)){if(e.pos+s>=a){var d=a-e.pos;t.push((0,o.readBytes)(d)(e)),i+=d;break}t.push((0,o.readBytes)(s)(e)),i+=s}for(var u=new Uint8Array(i),l=0,p=0;p\u003ct.length;p++)u.set(t[p],l),l+=t[p].length;return u}},ne=(0,x.conditional)({gce:[{codes:(0,o.readBytes)(2)},{byteSize:(0,o.readByte)()},{extras:(0,o.readBits)({future:{index:0,length:3},disposal:{index:3,length:3},userInput:{index:6},transparentColorGiven:{index:7}})},{delay:(0,o.readUnsigned)(!0)},{transparentColorIndex:(0,o.readByte)()},{terminator:(0,o.readByte)()}]},function(n){var e=(0,o.peekBytes)(2)(n);return e[0]===33&&e[1]===249}),ae=(0,x.conditional)({image:[{code:(0,o.readByte)()},{descriptor:[{left:(0,o.readUnsigned)(!0)},{top:(0,o.readUnsigned)(!0)},{width:(0,o.readUnsigned)(!0)},{height:(0,o.readUnsigned)(!0)},{lct:(0,o.readBits)({exists:{index:0},interlaced:{index:1},sort:{index:2},future:{index:3,length:2},size:{index:5,length:3}})}]},(0,x.conditional)({lct:(0,o.readArray)(3,function(n,e,r){return Math.pow(2,r.descriptor.lct.size+1)})},function(n,e,r){return r.descriptor.lct.exists}),{data:[{minCodeSize:(0,o.readByte)()},I]}]},function(n){return(0,o.peekByte)()(n)===44}),ie=(0,x.conditional)({text:[{codes:(0,o.readBytes)(2)},{blockSize:(0,o.readByte)()},{preData:function(e,r,t){return(0,o.readBytes)(t.text.blockSize)(e)}},I]},function(n){var e=(0,o.peekBytes)(2)(n);return e[0]===33&&e[1]===1}),oe=(0,x.conditional)({application:[{codes:(0,o.readBytes)(2)},{blockSize:(0,o.readByte)()},{id:function(e,r,t){return(0,o.readString)(t.blockSize)(e)}},I]},function(n){var e=(0,o.peekBytes)(2)(n);return e[0]===33&&e[1]===255}),de=(0,x.conditional)({comment:[{codes:(0,o.readBytes)(2)},I]},function(n){var e=(0,o.peekBytes)(2)(n);return e[0]===33&&e[1]===254}),se=[{header:[{signature:(0,o.readString)(3)},{version:(0,o.readString)(3)}]},{lsd:[{width:(0,o.readUnsigned)(!0)},{height:(0,o.readUnsigned)(!0)},{gct:(0,o.readBits)({exists:{index:0},resolution:{index:1,length:3},sort:{index:4},size:{index:5,length:3}})},{backgroundColorIndex:(0,o.readByte)()},{pixelAspectRatio:(0,o.readByte)()}]},(0,x.conditional)({gct:(0,o.readArray)(3,function(n,e){return Math.pow(2,e.lsd.gct.size+1)})},function(n,e){return e.lsd.gct.exists}),{frames:(0,x.loop)([ne,oe,de,ae,ie],function(n){var e=(0,o.peekByte)()(n);return e===33||e===44})}],ue=se;M.default=ue});var K=_(F=>{\"use strict\";Object.defineProperty(F,\"__esModule\",{value:!0});F.deinterlace=void 0;var ce=function(e,r){for(var t=new Array(e.length),a=e.length/r,i=function(A,v){var c=e.slice(v*r,(v+1)*r);t.splice.apply(t,[A*r,r].concat(c))},s=[0,4,2,1],d=[8,8,4,2],u=0,l=0;l\u003c4;l++)for(var p=s[l];p\u003ca;p+=d[l])i(p,u),u++;return t};F.deinterlace=ce});var X=_(q=>{\"use strict\";Object.defineProperty(q,\"__esModule\",{value:!0});q.lzw=void 0;var le=function(e,r,t){var a=4096,i=-1,s=t,d,u,l,p,j,A,v,m,c,h,w,z,b,g,U,P,T=new Array(t),O=new Array(a),S=new Array(a),k=new Array(a+1);for(z=e,u=1\u003c\u003cz,j=u+1,d=u+2,v=i,p=z+1,l=(1\u003c\u003cp)-1,c=0;c\u003cu;c++)O[c]=0,S[c]=c;var w,m,H,b,g,P,U;for(w=m=H=b=g=P=U=0,h=0;h\u003cs;){if(g===0){if(m\u003cp){w+=r[U]\u003c\u003cm,m+=8,U++;continue}if(c=w&l,w>>=p,m-=p,c>d||c==j)break;if(c==u){p=z+1,l=(1\u003c\u003cp)-1,d=u+2,v=i;continue}if(v==i){k[g++]=S[c],v=c,b=c;continue}for(A=c,c==d&&(k[g++]=b,c=v);c>u;)k[g++]=S[c],c=O[c];b=S[c]&255,k[g++]=b,d\u003ca&&(O[d]=v,S[d]=b,d++,(d&l)===0&&d\u003ca&&(p++,l+=d)),v=A}g--,T[P++]=k[g],h++}for(h=P;h\u003cs;h++)T[h]=0;return T};q.lzw=le});var me=_(B=>{Object.defineProperty(B,\"__esModule\",{value:!0});B.decompressFrames=B.decompressFrame=B.parseGIF=void 0;var fe=xe(R()),pe=D(),ve=G(),ge=K(),ye=X();function xe(n){return n&&n.__esModule?n:{default:n}}var Be=function(e){var r=new Uint8Array(e);return(0,pe.parse)((0,ve.buildStream)(r),fe.default)};B.parseGIF=Be;var he=function(e){for(var r=e.pixels.length,t=new Uint8ClampedArray(r*4),a=0;a\u003cr;a++){var i=a*4,s=e.pixels[a],d=e.colorTable[s]||[0,0,0];t[i]=d[0],t[i+1]=d[1],t[i+2]=d[2],t[i+3]=s!==e.transparentIndex?255:0}return t},Z=function(e,r,t){if(!e.image){console.warn(\"gif frame does not have associated image.\");return}var a=e.image,i=a.descriptor.width*a.descriptor.height,s=(0,ye.lzw)(a.data.minCodeSize,a.data.blocks,i);a.descriptor.lct.interlaced&&(s=(0,ge.deinterlace)(s,a.descriptor.width));var d={pixels:s,dims:{top:e.image.descriptor.top,left:e.image.descriptor.left,width:e.image.descriptor.width,height:e.image.descriptor.height}};return a.descriptor.lct&&a.descriptor.lct.exists?d.colorTable=a.lct:d.colorTable=r,e.gce&&(d.delay=(e.gce.delay||10)*10,d.disposalType=e.gce.extras.disposal,e.gce.extras.transparentColorGiven&&(d.transparentIndex=e.gce.transparentColorIndex)),t&&(d.patch=he(d)),d};B.decompressFrame=Z;var be=function(e,r){return e.frames.filter(function(t){return t.image}).map(function(t){return Z(t,e.gct,r)})};B.decompressFrames=be});return me();})();\nfunction inspectGif(bytes) {\n  const maxPixels = 10_500_000;\n  const fail = () => { throw new Error(\"온전한 GIF 애니메이션을 읽지 못했습니다.\"); };\n  if (!(bytes instanceof Uint8Array) || bytes.length \u003c 14 || bytes.length > 8 * 1024 * 1024) fail();\n  const signature = String.fromCharCode(...bytes.subarray(0, 6));\n  if (signature !== \"GIF87a\" && signature !== \"GIF89a\") fail();\n  const u16 = p => bytes[p] + bytes[p + 1] * 256;\n  const width = u16(6), height = u16(8);\n  if (!width || !height || width > 1600 || height > 1600) fail();\n  const globalTable = bytes[10] & 128 ? 3 * (2 \u003c\u003c (bytes[10] & 7)) : 0;\n  let pos = 13 + globalTable;\n  let frames = 0;\n\n  function blocks() {\n    while (pos \u003c bytes.length) {\n      const size = bytes[pos++];\n      if (size === 0) return;\n      if (pos + size > bytes.length) fail();\n      pos += size;\n    }\n    fail();\n  }\n\n  while (pos \u003c bytes.length) {\n    const tag = bytes[pos++];\n    if (tag === 0x3b) {\n      if (frames \u003c 2) throw new Error(\"움직이는 프레임이 포함된 결과를 받지 못했습니다.\");\n      const paletteIndex = bytes[11] * 3;\n      const background = paletteIndex + 2 \u003c globalTable\n        ? [bytes[13 + paletteIndex], bytes[14 + paletteIndex], bytes[15 + paletteIndex], 255]\n        : [0, 0, 0, 0];\n      return { width, height, frames, background };\n    }\n    if (tag === 0x21) {\n      pos += 1;\n      blocks();\n      continue;\n    }\n    if (tag !== 0x2c || pos + 9 >= bytes.length) fail();\n    const left = u16(pos), top = u16(pos + 2), w = u16(pos + 4), h = u16(pos + 6);\n    const flags = bytes[pos + 8];\n    if (!w || !h || left + w > width || top + h > height) fail();\n    frames += 1;\n    if (frames > 16 || width * height * frames > maxPixels) {\n      throw new Error(\"생성된 애니메이션의 프레임 크기가 너무 큽니다.\");\n    }\n    pos += 9 + (flags & 128 ? 3 * (2 \u003c\u003c (flags & 7)) : 0);\n    const codeSize = bytes[pos++];\n    if (!(codeSize >= 2 && codeSize \u003c= 8)) fail();\n    blocks();\n  }\n  fail();\n}\n\nfunction decodeGifAnimation(bytes, collect = false) {\n  const info = inspectGif(bytes);\n  const gif = GifDecoder.parseGIF(bytes);\n  const raw = gif.frames.filter(frame => frame.image);\n  if (raw.length !== info.frames) throw new Error(\"서버가 반환한 애니메이션의 프레임 정보가 올바르지 않습니다.\");\n\n  const { width, height, background } = info;\n  const surface = new Uint32Array(width * height);\n  const transparent = raw.some(frame => frame.gce?.extras?.transparentColorGiven);\n  const fillColor = transparent ? 0 : new Uint32Array(Uint8Array.from(background).buffer)[0];\n  surface.fill(fillColor);\n  const frames = [];\n  let first;\n  let moved = false;\n  let duration = 0;\n  let prior;\n\n  for (const input of raw) {\n    if (prior?.disposal === 3) {\n      surface.set(prior.snapshot);\n    } else if (prior?.disposal === 2) {\n      const { left, top, width: pw, height: ph } = prior.dims;\n      for (let y = top; y \u003c top + ph; y++) surface.fill(fillColor, y * width + left, y * width + left + pw);\n    }\n    const frame = GifDecoder.decompressFrame(input, gif.gct, true);\n    const { left, top, width: w, height: h } = frame.dims;\n    if (frame.patch.byteLength !== w * h * 4) throw new Error(\"애니메이션 프레임을 해석할 수 없습니다.\");\n    const snapshot = frame.disposalType === 3 ? surface.slice() : null;\n    const pixels = new Uint32Array(frame.patch.buffer, frame.patch.byteOffset, frame.patch.byteLength / 4);\n    for (let y = 0; y \u003c h; y++) {\n      const to = (top + y) * width + left;\n      const from = y * w;\n      for (let x = 0; x \u003c w; x++) {\n        if (frame.patch[(from + x) * 4 + 3]) surface[to + x] = pixels[from + x];\n      }\n    }\n    const delay = Math.max(20, Math.min(2000, frame.delay || 100));\n    duration += delay;\n    if (!first) first = surface.slice();\n    else if (!moved) moved = surface.some((pixel, index) => pixel !== first[index]);\n    if (collect) frames.push({ pixels: new Uint8ClampedArray(surface.slice().buffer), end: duration });\n    prior = { dims: frame.dims, disposal: frame.disposalType, snapshot };\n  }\n  if (!moved) throw new Error(\"프레임에서 움직임이 확인되지 않았습니다. 새 애니메이션 생성을 다시 시도해 주세요.\");\n  return { width, height, frameCount: info.frames, duration, frames };\n}";
 
 function launchFilm(data) {
   const canvas = document.getElementById("film");
@@ -4350,80 +3702,19 @@ function launchFilm(data) {
   const tabs = document.getElementById("steps");
   const timeline = document.getElementById("progress");
   const speed = document.getElementById("speed");
-  const drawMechanism = createMechanismVisuals(ctx);
-  const phaseNote = document.getElementById("phaseNote");
-  const state = {
-    exercise: 45, ventilation: 55, metabolism: 50,
-    bloodPressure: 60, adh: 60, peristalsis: 50, stomachRate: 50, t: 0
-  };
-  let position = 0;
-  let playing = false;
-  let last;
-  let painted = "";
-
-  const studyControls = document.getElementById("studyControls");
+  const playbackError = document.getElementById("playbackError");
   const route = document.getElementById("route");
   const stepNumber = document.getElementById("stepNumber");
   const observation = document.getElementById("observation");
   const conceptChain = document.getElementById("conceptChain");
-  const inputSpecs = {
-    ventilation: ["폐 환기량", 15, 100],
-    metabolism: ["조직의 산소 사용", 10, 100],
-    exercise: ["운동 강도", 5, 100],
-    bloodPressure: ["여과 혈압", 25, 100],
-    adh: ["ADH 분비량", 0, 100],
-    peristalsis: ["식도 연동 운동 속도", 10, 100],
-    stomachRate: ["위벽 수축 속도", 10, 100]
-  };
-  const inputsByScene = {
-    integrated: ["exercise"], heart: ["exercise"], gas: ["ventilation", "metabolism"],
-    lungs: ["ventilation"], vessels: ["metabolism"], renal_filter: ["bloodPressure"], renal_water: ["adh"],
-    mouth: ["peristalsis"], stomach: ["stomachRate"]
-  };
-
-  function isStarchStage(step) {
-    return step.starch || /녹말|전분|엿당|아밀레이스/.test(step.title);
-  }
-
-  function showLearningTools(step) {
-    observation.textContent = step.cue ? "관찰 포인트 · " + step.cue : "";
-    observation.hidden = !step.cue;
-    conceptChain.replaceChildren();
-    conceptChain.hidden = !step.visual;
-    if (step.visual) {
-      for (const [i, name] of step.visual.nodes.entries()) {
-        const el = document.createElement("li");
-        el.textContent = name;
-        if (step.visual.links?.[i]) {
-          const link = document.createElement("small");
-          link.textContent = step.visual.links[i];
-          el.append(link);
-        }
-        conceptChain.append(el);
-      }
-    }
-    studyControls.replaceChildren();
-    const inputs = isStarchStage(step) && step.scene === "mouth" ? [] : inputsByScene[step.scene] || [];
-    for (const key of inputs) {
-      const [name, min, max] = inputSpecs[key];
-      const box = document.createElement("label");
-      const heading = document.createElement("span");
-      const input = document.createElement("input");
-      input.type = "range";
-      input.min = min;
-      input.max = max;
-      input.value = state[key];
-      heading.textContent = name + " " + state[key] + "%";
-      input.setAttribute("aria-label", name);
-      input.addEventListener("input", () => {
-        state[key] = Number(input.value);
-        heading.textContent = name + " " + state[key] + "%";
-      });
-      box.append(heading, input);
-      studyControls.append(box);
-    }
-    studyControls.hidden = !studyControls.children.length;
-  }
+  let position = 0;
+  let elapsed = 0;
+  let stageMs = 0;
+  let animation;
+  let playing = false;
+  let previous;
+  let painted = -1;
+  let pending;
 
   document.getElementById("title").textContent = data.plan.title;
   document.getElementById("source").textContent = data.source;
@@ -4438,80 +3729,136 @@ function launchFilm(data) {
   });
   route.hidden = !routeLabels.length;
   const buttons = data.plan.steps.map((step, index) => {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.textContent = step.title;
-    btn.addEventListener("click", () => {
-      playing = false;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = step.title;
+    button.addEventListener("click", () => {
+      pause();
       choose(index);
-      updatePlay();
     });
-    tabs.append(btn);
-    return btn;
+    tabs.append(button);
+    return button;
   });
 
+  function paint() {
+    // Repeat the clip during a stage so the learner can read while watching.
+    const clipTime = elapsed >= stageMs ? animation.duration - 1 : elapsed % animation.duration;
+    const index = animation.frames.findIndex(frame => clipTime < frame.end);
+    if (painted === index) return;
+    ctx.putImageData(animation.frames[index].image, 0, 0);
+    painted = index;
+  }
+
+  function updatePlay() {
+    play.textContent = playing ? "일시정지" : "재생";
+  }
+
+  function pause() {
+    playing = false;
+    previous = undefined;
+    cancelAnimationFrame(pending);
+    updatePlay();
+  }
+
   function choose(index) {
-    position = index;
-    state.t = 0;
     const step = data.plan.steps[index];
-    canvas.setAttribute("aria-label", step.title + " 애니메이션");
+    position = index;
+    elapsed = 0;
+    painted = -1;
+    animation = null;
+    canvas.setAttribute("aria-label", step.title + " GPT Image 애니메이션");
     stepNumber.textContent = "단계 " + (index + 1) + " / " + data.plan.steps.length;
     chapter.textContent = step.title;
+    description.textContent = data.level === "middle" && step.middleCaption ? step.middleCaption : step.caption;
+    observation.textContent = step.cue || "";
+    document.getElementById("observationCard").hidden = !step.cue;
     routeLabels.forEach((item, routeIndex) => {
       if (routeIndex === step.pathIndex) item.setAttribute("aria-current", "step");
       else item.removeAttribute("aria-current");
     });
-    description.textContent = data.level === "middle" && step.middleCaption ? step.middleCaption : step.caption;
-    showLearningTools(step);
-    timeline.max = step.seconds;
-    timeline.value = 0;
-    buttons.forEach((button, i) => button.setAttribute("aria-pressed", String(i === index)));
-  }
-
-  function updatePlay() { play.textContent = playing ? "일시정지" : "재생"; }
-  play.addEventListener("click", () => { playing = !playing; updatePlay(); });
-  restart.addEventListener("click", () => { playing = false; choose(0); updatePlay(); });
-  timeline.addEventListener("input", () => {
-    playing = false;
-    state.t = Number(timeline.value);
-    updatePlay();
-  });
-
-  function draw(now) {
-    if (playing && last !== undefined) {
-      state.t += Math.min(.075, (now - last) / 1000) * Number(speed.value);
-      if (state.t >= data.plan.steps[position].seconds) choose((position + 1) % data.plan.steps.length);
-    }
-    last = now;
-    if (playing) timeline.value = state.t;
-    const w = canvas.clientWidth;
-    const h = canvas.clientHeight;
-    const ratio = Math.min(devicePixelRatio || 1, 2);
-    const frame = [w, h, ratio, position, ...Object.values(state)].join(":");
-    if (w && h && frame !== painted) {
-      painted = frame;
-      const naturalW = Math.round(w * ratio);
-      const naturalH = Math.round(h * ratio);
-      if (canvas.width !== naturalW || canvas.height !== naturalH) {
-        canvas.width = naturalW;
-        canvas.height = naturalH;
+    conceptChain.replaceChildren();
+    conceptChain.hidden = !step.visual;
+    for (const [i, name] of (step.visual?.nodes || []).entries()) {
+      const item = document.createElement("li");
+      item.textContent = name;
+      if (step.visual.links?.[i]) {
+        const note = document.createElement("small");
+        note.textContent = step.visual.links[i];
+        item.append(note);
       }
-      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-      const step = data.plan.steps[position];
-      const frameState = {...state, progress: state.t / step.seconds, starch: isStarchStage(step)};
-      const phase = drawMechanism(step.scene, w, h, frameState);
-      if (phaseNote.textContent !== phase) phaseNote.textContent = phase;
+      conceptChain.append(item);
     }
-    requestAnimationFrame(draw);
+    buttons.forEach((button, i) => button.setAttribute("aria-pressed", String(i === index)));
+    timeline.value = "0";
+    try {
+      const raw = atob(data.clips[index].animation.split(",", 2)[1]);
+      const decoded = decodeGifAnimation(Uint8Array.from(raw, char => char.charCodeAt(0)), true);
+      canvas.width = decoded.width;
+      canvas.height = decoded.height;
+      animation = {
+        duration: decoded.duration,
+        frames: decoded.frames.map(frame => ({
+          image: new ImageData(frame.pixels, decoded.width, decoded.height),
+          end: frame.end
+        }))
+      };
+      stageMs = decoded.duration * Math.max(1, Math.ceil(step.seconds * 1000 / decoded.duration));
+      timeline.max = String(stageMs);
+      paint();
+    } catch {
+      animation = null;
+      pause();
+    }
+    canvas.hidden = !animation;
+    playbackError.hidden = Boolean(animation);
+    play.disabled = timeline.disabled = !animation;
+    return Boolean(animation);
   }
-  choose(0);
-  updatePlay();
-  requestAnimationFrame(draw);
+
+  function tick(now) {
+    if (!playing) return;
+    if (previous !== undefined) elapsed += Math.min(80, now - previous) * Number(speed.value);
+    previous = now;
+    if (elapsed >= stageMs) {
+      if (position + 1 < data.plan.steps.length) {
+        if (!choose(position + 1)) return;
+        previous = performance.now();
+      } else {
+        elapsed = stageMs;
+        paint();
+        timeline.value = String(stageMs);
+        pause();
+        return;
+      }
+    }
+    timeline.value = String(elapsed);
+    paint();
+    pending = requestAnimationFrame(tick);
+  }
+
+  play.addEventListener("click", () => {
+    if (playing) {
+      pause();
+      return;
+    }
+    if (elapsed >= stageMs && !choose(0)) return;
+    playing = true;
+    updatePlay();
+    pending = requestAnimationFrame(tick);
+  });
+  restart.addEventListener("click", () => { pause(); choose(0); });
+  timeline.addEventListener("input", () => {
+    pause();
+    elapsed = Number(timeline.value);
+    paint();
+  });
+  const ready = choose(0);
+  if (parent !== window) parent.postMessage({kind: "organ-animation-playback", requestId: data.requestId, ready}, "*");
 }
 
-function buildFilmHtml(plan, source, level) {
-  const script = [createMechanismVisuals, launchFilm].map(fn => fn.toString()).join("\n") +
-    "\nlaunchFilm(" + safeFilmJson({plan, source, level}) + ");";
+function buildFilmHtml(plan, source, level, clips, requestId) {
+  const script = animationDecoderSource + "\n" + launchFilm.toString() +
+    "\nlaunchFilm(" + safeFilmJson({plan, source, level, clips, requestId}) + ");";
   return `<!doctype html><html lang="ko"><head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none';">
@@ -4539,14 +3886,12 @@ function buildFilmHtml(plan, source, level) {
       #route li[aria-current]{color:#176150;font-weight:750}
       #stepNumber{color:#376559;font-size:13px;font-weight:650;margin-bottom:3px}
       .phase{margin:10px 0;padding:9px 10px;background:#eaf6f0;border-left:3px solid #3b856e;border-radius:5px;color:#204f43}
-      #observation{margin-top:8px;color:#1b6557;font-size:14px}
       #conceptChain{display:flex;gap:4px 22px;flex-wrap:wrap;margin:8px 0 0;padding-left:21px;color:#3e5756;font-size:13px}
       #conceptChain small{display:block;margin-bottom:2px}
-      canvas{display:block;width:100%;aspect-ratio:560 / 300;background:#f1f6f4}
+      canvas{display:block;width:100%;height:auto;max-height:490px;object-fit:contain;background:#202a34}
+      #playbackError{padding:20px;color:#8e333a}
       input[type=range]{width:100%;accent-color:#34796b;margin:0}
       #progress{margin:12px 0 4px}
-      #studyControls{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:.55rem;margin-top:6px}
-      #studyControls label{display:grid;gap:4px;font-size:13px}
       #scaleNote{font-size:12px;color:#466762;margin-top:7px}
       [hidden]{display:none!important}
       @media(max-width:520px){.lesson{grid-template-columns:minmax(0,1fr)}.actions label{margin-left:0}}
@@ -4556,19 +3901,19 @@ function buildFilmHtml(plan, source, level) {
     <nav id="steps" aria-label="관찰 단계"></nav>
     <div class="lesson">
       <div class="theater">
-        <canvas id="film" role="img" aria-describedby="phaseNote description"></canvas>
+        <canvas id="film" role="img" aria-describedby="observation description"></canvas>
+        <p id="playbackError" role="alert" hidden>이 단계의 애니메이션을 읽지 못했습니다.</p>
         <div class="controls">
           <div class="actions"><button type="button" id="play">재생</button>
           <button type="button" id="restart">처음부터</button><label for="speed">재생 속도</label>
           <select id="speed"><option value=".5">0.5배</option><option value="1" selected>1배</option><option value="1.5">1.5배</option></select></div>
-          <input id="progress" type="range" min="0" value="0" step=".05" aria-label="현재 단계 재생 위치">
-          <div id="studyControls" aria-label="학습 모형 조절" hidden></div>
+          <input id="progress" type="range" min="0" value="0" step="1" aria-label="현재 단계 재생 위치">
         </div>
       </div>
       <section id="current" aria-labelledby="chapter">
         <div aria-live="polite"><p id="stepNumber"></p><h2 id="chapter"></h2></div>
-        <div class="phase"><h3>지금 화면에서 일어나는 일</h3><p id="phaseNote"></p></div>
-        <p id="description"></p><p id="observation" hidden></p>
+        <div class="phase" id="observationCard"><h3>관찰할 변화</h3><p id="observation"></p></div>
+        <p id="description"></p>
         <ol id="conceptChain" aria-label="이번 단계의 이동 순서" hidden></ol>
       </section>
     </div>
@@ -4576,16 +3921,8 @@ function buildFilmHtml(plan, source, level) {
     </main><script>${script}</` + `script></body></html>`;
 }
 
-function renderMechanism(plan, source) {
-  lastSimHtml = buildFilmHtml(plan, source, currentStudyLevel());
-  aiSimFrame.srcdoc = lastSimHtml;
-  aiSimFrame.classList.add("ready");
-  aiSimEmpty.style.display = "none";
-  aiSimStatusText.textContent = source + " · " + plan.title;
-  saveSimBtn.disabled = false;
-}
-
 let mechanismPending = false;
+let enteredCode = "";
 
 function setSimulationBusy(busy) {
   aiSimFrame.setAttribute("aria-busy", String(busy));
@@ -4610,6 +3947,104 @@ function startSimulationTimer() {
   return () => { clearInterval(timer); aiSimElapsed.hidden = true; };
 }
 
+function requestClassroomCode() {
+  if (enteredCode) return Promise.resolve(enteredCode);
+  return new Promise(resolve => {
+    codeDialog.returnValue = "cancel";
+    codeField.value = "";
+    codeDialog.addEventListener("close", () => {
+      if (codeDialog.returnValue === "confirm") enteredCode = codeField.value.trim();
+      codeField.value = "";
+      resolve(enteredCode);
+    }, {once: true});
+    codeDialog.showModal();
+  });
+}
+
+async function requestFilmPlan(topic, level) {
+  const example = exampleFilm(topic);
+  if (example.matched) return example.plan;
+  const reply = await fetch("/api/simulate", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    signal: AbortSignal.timeout(60_000),
+    body: JSON.stringify({topic, studyLevel: level, format: "mechanism"})
+  });
+  const {plan} = reply.ok ? await reply.json() : {};
+  if (!plan?.steps?.length || plan.steps.some(step => !Object.hasOwn(filmScenes, step.scene))) {
+    throw new Error("이 주제에 맞는 관찰 단계를 구성하지 못했습니다. 관찰할 기관과 작용을 다시 적어 주세요.");
+  }
+  return plan;
+}
+
+async function imageJob(path, code, options = {}) {
+  const reply = await fetch("/api/illustrated-simulations" + path, {
+    ...options,
+    signal: AbortSignal.timeout(30_000),
+    headers: {"X-Simulation-Code": code, ...options.headers}
+  });
+  const data = await reply.json().catch(() => ({}));
+  if (!reply.ok) {
+    if (reply.status === 401) enteredCode = "";
+    throw new Error(data.error || "GPT 이미지 생성 서버에 연결하지 못했습니다.");
+  }
+  return data;
+}
+
+function updateSimulationStatus(title) {
+  aiSimStatusText.textContent = title;
+  aiSimEmptyTitle.textContent = title;
+}
+
+async function generateFilmClips(topic, plan, level, code, requestId) {
+  const stages = plan.steps.map(step => ({title: step.title, action: step.caption}));
+  let state = await imageJob("", code, {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({topic, studyLevel: level, requestId, stages})
+  });
+  const deadline = performance.now() + stages.length * 360_000 + 30_000;
+  function verifyWork() {
+    if (state.id !== requestId) throw new Error("생성 작업 번호를 확인하지 못했습니다.");
+  }
+  verifyWork();
+  while (state.status !== "complete" && state.status !== "failed") {
+    if (performance.now() >= deadline) throw new Error("GPT 이미지 생성을 기다리는 시간이 지났습니다.");
+    const stage = Math.min(stages.length, (state.completed || 0) + 1);
+    updateSimulationStatus("GPT Image가 " + stage + " / " + stages.length + "단계 애니메이션을 만드는 중입니다.");
+    await new Promise(resolve => setTimeout(resolve, 2300));
+    state = await imageJob("/" + requestId, code);
+    verifyWork();
+  }
+  if (state.status === "failed") throw new Error(state.error || "GPT Image가 애니메이션을 만들지 못했습니다.");
+  const result = state.result;
+  if (result?.clips?.length !== stages.length || result.clips.some(clip =>
+    !clip.animation?.startsWith("data:image/gif;base64,") || !Number.isInteger(clip.frameCount) || clip.frameCount < 2)) {
+    throw new Error("재생할 GPT 이미지 프레임을 받지 못했습니다.");
+  }
+  return result;
+}
+
+function prepareFilmPlayback(html, requestId) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => finish(false), 15_000);
+    function finish(ready) {
+      clearTimeout(timer);
+      window.removeEventListener("message", onPlayback);
+      if (ready) resolve();
+      else reject(new Error("생성한 GPT Image 애니메이션을 브라우저에서 읽지 못했습니다."));
+    }
+    function onPlayback(event) {
+      if (event.source !== aiSimFrame.contentWindow || event.origin !== "null") return;
+      if (event.data?.kind === "organ-animation-playback" && event.data.requestId === requestId) {
+        finish(event.data.ready === true);
+      }
+    }
+    window.addEventListener("message", onPlayback);
+    aiSimFrame.srcdoc = html;
+  });
+}
+
 async function requestMechanism(topicValue) {
   const topic = String(topicValue || "").trim().slice(0, 240);
   if (mechanismPending) return;
@@ -4621,45 +4056,40 @@ async function requestMechanism(topicValue) {
   }
 
   aiSimInput.value = topic;
-  lastSimTopic = topic;
-  const example = exampleFilm(topic);
-  if (example.matched) {
-    renderMechanism(example.plan, "단계별 학습 시뮬레이션");
-    regenSimBtn.disabled = false;
-    return;
-  }
-
   mechanismPending = true;
-  setSimulationBusy(true);
-  aiSimEmptyTitle.textContent = "관찰할 단계와 원리를 구성하는 중입니다.";
-  aiSimStatusText.textContent = aiSimEmptyTitle.textContent;
-  aiSimEmptyDesc.textContent = "주제 · " + topic;
-  const stopTimer = startSimulationTimer();
-
+  let stopTimer;
   try {
-    const reply = await fetch("/api/simulate", {
-      method: "POST",
-      headers: {"Content-Type": "application/json"},
-      signal: AbortSignal.timeout(60_000),
-      body: JSON.stringify({topic, studyLevel: currentStudyLevel(), format: "mechanism"})
-    });
-    if (!reply.ok) throw new Error("관찰 단계를 구성하지 못했습니다.");
-    const {plan} = await reply.json();
-    if (!plan?.steps?.length || plan.steps.some(step => !Object.hasOwn(filmScenes, step.scene))) {
-      throw new Error("이 주제에 맞는 관찰 단계를 찾지 못했습니다.");
-    }
-    renderMechanism(plan, "AI가 구성한 관찰 단계");
-  } catch {
-    aiSimEmptyTitle.textContent = "시뮬레이션을 만들지 못했습니다. 다시 시도해 주세요.";
-    aiSimStatusText.textContent = aiSimEmptyTitle.textContent;
+    const code = await requestClassroomCode();
+    if (!code) return;
+    lastSimTopic = topic;
+    const level = currentStudyLevel();
+    setSimulationBusy(true);
+    updateSimulationStatus("단계별 관찰 내용과 GPT 이미지 요청을 준비하는 중입니다.");
     aiSimEmptyDesc.textContent = "주제 · " + topic;
+    stopTimer = startSimulationTimer();
+    const plan = await requestFilmPlan(topic, level);
+    const requestId = crypto.randomUUID();
+    const result = await generateFilmClips(topic, plan, level, code, requestId);
+    updateSimulationStatus("GPT Image 프레임과 단계별 설명을 맞추는 중입니다.");
+    const source = "GPT Image · " + result.imageModel;
+    const html = buildFilmHtml(plan, source, level, result.clips, requestId);
+    await prepareFilmPlayback(html, requestId);
+    lastSimHtml = html;
+    aiSimFrame.classList.add("ready");
+    aiSimEmpty.style.display = "none";
+    aiSimStatusText.textContent = source + " · " + plan.title;
+  } catch (error) {
+    aiSimFrame.removeAttribute("srcdoc");
+    updateSimulationStatus("시뮬레이션을 만들지 못했습니다. 다시 시도해 주세요.");
+    aiSimEmptyDesc.textContent = error.name === "TimeoutError" ? "서버 응답 대기 시간이 지났습니다." : error.message;
   } finally {
-    stopTimer();
+    if (stopTimer) {
+      stopTimer();
+      setSimulationBusy(false);
+    }
     mechanismPending = false;
-    setSimulationBusy(false);
   }
 }
-
 
 mechanismBtn.addEventListener("click", () => requestMechanism(aiSimInput.value));
 regenSimBtn.addEventListener("click", () => requestMechanism(lastSimTopic));
