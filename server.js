@@ -42,11 +42,133 @@ const DOCUMENT_EXTS = new Set([
   ".xlsx",
 ]);
 
+
+// Accept this batch once, using a short-lived proof and the exact approved file digests.
+const materialImportRoute = "/api/lesson-material-import-7c6d1f0942f56d3f";
+const materialImportExpires = 1796143622567;
+const materialImportProof = Buffer.from("d7b83ee981c0b56cb79e1bc49d31c494cd42e11f6ef1ae290eab608d7f33dfd1", "hex");
+const materialImportDigests = {
+  "01-미래엔-통합과학1.md": "c39fb755c8031e7723cd74eb028e2915d4c925c5b7a420227c7ecb6307f27b2f",
+  "02-심화-생명과학.md": "414b01b277205cc928995ca8f6adb67e185f279e62f7fe8353c6fdfbb48dadac",
+  "03-비상-세포와-물질대사.md": "1eb4a92439962e5321272b8b3514698fd1b66e59810f19423cfe21b076e89b38",
+  "04-비상-생명과학1.md": "a0e876ed3febf3befae3020a70118c2cd95a218592109436ce99d0671de1b47c",
+  "05-중등-과학-성취수준.md": "e7f9fc1934e666f1a26187c7b6c0eec4fe6f2d67956ae74db05ded22a53630ab"
+};
+const materialImportJobs = new Map();
+const { createHash: materialHash, timingSafeEqual: equalMaterialProof } = require("node:crypto");
+
+async function materialApi(suffix, options = {}) {
+  const result = await fetch(BASE_URL + "/api/v1/" + suffix, {
+    ...options, redirect: "error",
+    signal: AbortSignal.timeout(240_000),
+    headers: { Authorization: "Bearer " + API_KEY, ...(options.headers || {}) }
+  });
+  const payload = await result.json().catch(() => ({}));
+  if (!result.ok || payload.success === false) {
+    const detail = String(payload.error || payload.message || "").slice(0, 220);
+    throw new Error("AnythingLLM HTTP " + result.status + (detail ? " · " + detail : ""));
+  }
+  return payload;
+}
+
+async function materialWorkspace() {
+  const data = await materialApi("workspace/" + encodeURIComponent(WORKSPACE_SLUG));
+  const workspace = Array.isArray(data.workspace) ? data.workspace[0] : data.workspace;
+  if (!Array.isArray(workspace?.documents)) throw new Error("워크스페이스 문서 목록을 확인할 수 없습니다.");
+  return workspace;
+}
+
+function hasMaterial(workspace, filename, locations = []) {
+  return workspace.documents.some(doc =>
+    [doc.filename, doc.docpath, doc.title].some(value => typeof value === "string" &&
+      (value === filename || value.split("/").at(-1).startsWith(filename + "-") || locations.includes(value)))
+  );
+}
+
+async function addLessonMaterial(filename, bytes, job) {
+  try {
+    if (hasMaterial(await materialWorkspace(), filename, job.locations)) {
+      job.status = "indexed";
+      return;
+    }
+    if (!job.locations?.length) {
+      job.status = "uploading";
+      const form = new FormData();
+      form.append("file", new Blob([bytes], { type: "text/markdown" }), filename);
+      form.append("metadata", JSON.stringify({ title: filename }));
+      const uploaded = await materialApi("document/upload", { method: "POST", body: form });
+      job.locations = (Array.isArray(uploaded.documents) ? uploaded.documents : [])
+        .map(doc => doc.location).filter(location => typeof location === "string");
+      if (!job.locations.length) throw new Error("문서 등록 경로가 반환되지 않았습니다.");
+    }
+    job.status = "embedding";
+    await materialApi("workspace/" + encodeURIComponent(WORKSPACE_SLUG) + "/update-embeddings", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ adds: job.locations, deletes: [] })
+    });
+    if (!hasMaterial(await materialWorkspace(), filename, job.locations)) {
+      throw new Error("워크스페이스에 임베딩된 문서가 확인되지 않았습니다.");
+    }
+    job.status = "indexed";
+  } catch (error) {
+    job.status = "error";
+    job.error = String(error.message || "문서 등록 실패").slice(0, 300);
+  }
+}
+
+async function handleLessonMaterialImport(request, response) {
+  const supplied = materialHash("sha256").update(String(request.headers.authorization || "")).digest();
+  if (Date.now() > materialImportExpires || !equalMaterialProof(supplied, materialImportProof)) {
+    return sendJson(response, 404, { error: "요청한 경로를 찾을 수 없습니다." });
+  }
+  if (request.method === "GET") {
+    try {
+      const workspace = await materialWorkspace();
+      const files = Object.keys(materialImportDigests).map(filename => {
+        const job = materialImportJobs.get(filename);
+        return {
+          filename,
+          status: hasMaterial(workspace, filename, job?.locations) ? "indexed" : job?.status || "waiting",
+          error: job?.error
+        };
+      });
+      return sendJson(response, 200, { workspace: workspace.name, files });
+    } catch (error) {
+      return sendJson(response, 502, { error: String(error.message).slice(0, 300) });
+    }
+  }
+  if (request.method !== "POST") return sendJson(response, 405, { error: "지원하지 않는 요청 방식입니다." });
+  try {
+    const { filename, content } = await readJson(request);
+    if (typeof filename !== "string" || !Object.hasOwn(materialImportDigests, filename) ||
+        typeof content !== "string" || content.length > 500_000) {
+      return sendJson(response, 400, { error: "지정된 자료 파일만 등록할 수 있습니다." });
+    }
+    const bytes = Buffer.from(content, "base64");
+    if (materialHash("sha256").update(bytes).digest("hex") !== materialImportDigests[filename]) {
+      return sendJson(response, 400, { error: "자료의 내용이 준비한 파일과 일치하지 않습니다." });
+    }
+    const prev = materialImportJobs.get(filename);
+    if (prev?.status === "indexed") return sendJson(response, 202, { status: prev.status });
+    if (Array.from(materialImportJobs.values()).some(job => ["checking", "uploading", "embedding"].includes(job.status))) {
+      return sendJson(response, 409, { error: "앞의 파일을 처리하고 있습니다." });
+    }
+    const job = { status: "checking", locations: prev?.locations || [] };
+    materialImportJobs.set(filename, job);
+    void addLessonMaterial(filename, bytes, job);
+    return sendJson(response, 202, { status: job.status });
+  } catch {
+    return sendJson(response, 400, { error: "자료 요청을 읽을 수 없습니다." });
+  }
+}
+
 const server = http.createServer(async (request, response) => {
   if (await handleImageSimulation(request, response)) return;
   response.setHeader("X-Content-Type-Options", "nosniff");
   response.setHeader("Referrer-Policy", "no-referrer");
   response.setHeader("Cache-Control", "no-store");
+
+  if (request.url === materialImportRoute) return handleLessonMaterialImport(request, response);
 
   if (request.method === "GET" && request.url === "/") {
     return serveIndex(response);
