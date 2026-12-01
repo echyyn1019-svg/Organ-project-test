@@ -1,0 +1,255 @@
+"use strict";
+
+const { createHash, timingSafeEqual } = require("node:crypto");
+const { decodeGifAnimation } = require("./animation-gif.cjs");
+const ROOT = "/api/illustrated-simulations";
+const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const MAX_ANIMATION_BYTES = 8 * 1024 * 1024;
+const JOB_LIMIT = 10;
+const RETENTION = 15 * 60_000;
+
+const DEFAULT_MODEL = "gpt-image-2.6-sunburst";
+const IMAGE_MODELS = new Set([DEFAULT_MODEL, "gpt-image-2.6-flare"]);
+
+class ImageSimError extends Error {
+  constructor(message, status = 500) {
+    super(message);
+    this.status = status;
+  }
+}
+
+class RetryableImageError extends ImageSimError {}
+
+function clean(value, limit) {
+  return typeof value === "string" ? value.trim().replace(/\s+/g, " ").slice(0, limit) : "";
+}
+
+function sameCode(expected, actual) {
+  if (typeof actual !== "string" || actual.length > 200) return false;
+  const hash = text => createHash("sha256").update(text).digest();
+  return timingSafeEqual(hash(expected), hash(actual));
+}
+
+function json(res, status, body) {
+  res.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff" });
+  res.end(JSON.stringify(body));
+}
+
+function readBody(req) {
+  return new Promise((resolve, reject) => {
+    let length = 0;
+    const chunks = [];
+    req.on("data", chunk => {
+      length += chunk.length;
+      if (length <= 8192) chunks.push(chunk);
+    });
+    req.on("end", () => {
+      if (length > 8192) return reject(new ImageSimError("요청 본문이 너무 큽니다.", 413));
+      try {
+        const data = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+        if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error();
+        resolve(data);
+      } catch { reject(new ImageSimError("주제 입력을 읽을 수 없습니다.", 400)); }
+    });
+    req.on("aborted", () => reject(new ImageSimError("요청이 중단됐습니다.", 400)));
+    req.on("error", () => reject(new ImageSimError("요청을 읽을 수 없습니다.", 400)));
+  });
+}
+
+function imagePrompt(topic, level) {
+  const audience = level === "middle" ? "middle school" : "high school";
+  return [
+    "Create one looped GIF for a Korean " + audience + " human biology lesson.",
+    "Use the topic below only as the subject for the human digestive, respiratory, circulatory or urinary system.",
+    "Choose one clear, biologically correct motion or process. Make the start, change and return visible.",
+    "Use a fixed close-up or anatomical cutaway. Keep the organ and camera aligned throughout.",
+    "If an organ part moves, animate the tissue itself. For transport, show where the substance crosses and which way it moves.",
+    "Show the anatomical action, not just moving dots or arrows. For a one-way flow, restart via a loop cut or new material entering, never by reversing flow.",
+    "Use a detailed, clean medical textbook illustration with clear tissue layers, soft lighting, and a dark slate background.",
+    "Keep important structures large and easy to distinguish. No text, labels, logos, blood outside vessels, injury or contact sheets.",
+    "Lesson topic: " + JSON.stringify(topic)
+  ].join("\n");
+}
+
+function apiError(status, code, param) {
+  if (status === 401) return "운영자가 Railway의 IMAGE_SIM_API_KEY를 확인해야 합니다.";
+  if (code === "moderation_blocked") return "이미지 생성이 제한됐습니다. 기관 이름과 관찰할 생리 현상을 학습용 표현으로 적어 주세요.";
+  if (status === 429) {
+    return code === "insufficient_quota"
+      ? "학교 OpenAI API 프로젝트의 결제 설정과 사용 가능 한도를 확인해 주세요."
+      : "학교 OpenAI API의 요청 한도에 도달했습니다. 잠시 뒤 다시 시도해 주세요.";
+  }
+  if (status === 403 || status === 404 || code === "model_not_found") {
+    return "학교 OpenAI API 프로젝트의 모델 사용 권한과 GIF 생성 권한을 확인해 주세요.";
+  }
+  if (status === 400 && ["output_format", "frame_count", "frame_duration_ms", "size"].includes(param)) {
+    return "OpenAI가 GIF 생성 설정을 받지 않았습니다. 선택한 모델의 GIF 미리보기 권한을 확인해 주세요.";
+  }
+  return "OpenAI 이미지 생성 요청이 실패했습니다 (HTTP " + status + "). Railway 로그에서 요청 번호를 확인할 수 있습니다.";
+}
+
+function identifier(value) {
+  return typeof value === "string" && /^[a-zA-Z0-9_-]{1,96}$/.test(value) ? value : "";
+}
+
+function createImageSimulationHandler({ env = process.env, fetcher = globalThis.fetch, now = Date.now, logger = console } = {}) {
+  const jobs = new Map();
+  let active = 0;
+
+  async function generateGif(config, topic, level, simplified) {
+    try {
+      const reply = await fetcher("https://api.openai.com/v1/images/generations", {
+        method: "POST",
+        headers: { "Authorization": "Bearer " + config.key, "Content-Type": "application/json" },
+        redirect: "error",
+        signal: AbortSignal.timeout(simplified ? 120_000 : 240_000),
+        body: JSON.stringify({
+          model: config.imageModel, n: 1, size: "512x512", output_format: "gif",
+          quality: simplified ? "low" : "high",
+          frame_count: simplified ? 6 : 9,
+          frame_duration_ms: simplified ? 300 : 200,
+          prompt: imagePrompt(topic, level) + (simplified
+            ? "\nSimplify the composition around one visible anatomical action in distinct poses."
+            : "")
+        })
+      });
+      if (!reply.ok) {
+        const payload = await reply.json().catch(() => null);
+        const code = identifier(payload?.error?.code);
+        const param = identifier(payload?.error?.param);
+        const requestId = identifier(reply.headers.get("x-request-id"));
+        logger.warn("image-simulation", config.imageModel, "HTTP", reply.status, code, param, requestId);
+        const message = apiError(reply.status, code, param);
+        if (reply.status >= 500) throw new RetryableImageError(message);
+        throw new ImageSimError(message);
+      }
+      return await reply.json();
+    } catch (error) {
+      if (error instanceof ImageSimError) throw error;
+      const timeout = error?.name === "TimeoutError" || error?.name === "AbortError";
+      logger.warn("image-simulation", config.imageModel, timeout ? "timeout" : "unreadable_response");
+      throw new ImageSimError(timeout ? "이미지 API 응답 대기 시간이 지났습니다." : "이미지 API 응답을 읽지 못했습니다.");
+    }
+  }
+
+  async function validatedGif(job, config, topic, level, simplified) {
+    const result = await generateGif(config, topic, level, simplified);
+    const encoded = result?.data?.[0]?.b64_json;
+    if (typeof encoded !== "string" || !encoded || encoded.length > Math.ceil(MAX_ANIMATION_BYTES / 3) * 4) {
+      throw new RetryableImageError("생성한 애니메이션의 크기나 형식을 확인하지 못했습니다.");
+    }
+    job.status = "checking";
+    const bytes = Buffer.from(encoded, "base64");
+    try {
+      return { bytes, metadata: decodeGifAnimation(bytes) };
+    } catch (error) {
+      throw new RetryableImageError(error.message || "재생 가능한 애니메이션을 받지 못했습니다.");
+    }
+  }
+
+  async function run(job, config, topic, level) {
+    try {
+      let animation;
+      let simplified = false;
+      try {
+        animation = await validatedGif(job, config, topic, level, simplified);
+      } catch (error) {
+        if (!(error instanceof RetryableImageError)) throw error;
+        simplified = true;
+        job.status = "retrying";
+        animation = await validatedGif(job, config, topic, level, simplified);
+      }
+      const { bytes, metadata } = animation;
+      job.result = {
+        title: topic,
+        caption: "요청한 기관의 움직임과 물질이 이동하는 방향을 비교해 보세요.",
+        observation: "재생을 멈추고 프레임을 이동하면 각 순간을 살펴볼 수 있습니다.",
+        imageModel: config.imageModel, simplified,
+        animation: "data:image/gif;base64," + bytes.toString("base64"),
+        frameCount: metadata.frameCount, durationMs: metadata.duration
+      };
+      job.status = "complete";
+    } catch (error) {
+      job.error = error instanceof ImageSimError ? error.message : "애니메이션 생성 과정에서 오류가 발생했습니다.";
+      job.status = "failed";
+    } finally {
+      active -= 1;
+      job.finished = now();
+    }
+  }
+
+  function releaseExpired() {
+    for (const [id, job] of jobs) if (job.finished !== undefined && now() - job.finished >= RETENTION) jobs.delete(id);
+  }
+
+  function view(job) {
+    const response = { id: job.id, status: job.status };
+    if (job.result) response.result = job.result;
+    if (job.error) response.error = job.error;
+    return response;
+  }
+
+  return async function handleImageSimulation(req, res) {
+    const pathname = (req.url || "").split("?",1)[0];
+    if (pathname !== ROOT && !pathname.startsWith(ROOT + "/")) return false;
+    try {
+      const allow = pathname === ROOT ? "POST" : "GET";
+      if (req.method !== allow) {
+        res.setHeader("Allow", allow);
+        throw new ImageSimError("지원하지 않는 요청 방식입니다.", 405);
+      }
+      const code = String(env.IMAGE_SIM_ACCESS_CODE || "");
+      const key = String(env.IMAGE_SIM_API_KEY || "").trim();
+      const imageModel = String(env.OPENAI_IMAGE_MODEL || DEFAULT_MODEL).trim();
+      if (!key || !/^[A-Za-z0-9_-]{12,128}$/.test(code)) {
+        throw new ImageSimError("운영자가 Railway에서 이미지 API 키와 수업용 코드를 설정해야 합니다.", 503);
+      }
+      if (!IMAGE_MODELS.has(imageModel)) {
+        throw new ImageSimError("운영자가 Railway의 OPENAI_IMAGE_MODEL에 GPT Image 2.6 Sunburst 또는 Flare를 지정해야 합니다.", 503);
+      }
+      if (!sameCode(code, req.headers["x-simulation-code"])) {
+        throw new ImageSimError("수업용 생성 코드를 확인해 주세요.", 401);
+      }
+      releaseExpired();
+      if (req.method === "GET") {
+        const id = pathname.slice(ROOT.length + 1);
+        const job = ID.test(id) ? jobs.get(id) : null;
+        if (!job) throw new ImageSimError("생성 기록을 찾을 수 없습니다. 생성 버튼으로 다시 시작해 주세요.", 404);
+        json(res, 200, view(job));
+        return true;
+      }
+      const body = await readBody(req);
+      const topic = clean(body.topic, 240);
+      if (!topic || typeof body.requestId !== "string" || !ID.test(body.requestId)) {
+        throw new ImageSimError("관찰할 주제와 생성 요청 번호를 확인해 주세요.", 400);
+      }
+      const earlier = jobs.get(body.requestId);
+      if (earlier) {
+        json(res, 202, {id: earlier.id, status: earlier.status});
+        return true;
+      }
+      const limit = Math.max(1, Math.min(4, Number.parseInt(env.IMAGE_SIM_CONCURRENCY, 10) || 1));
+      if (active >= limit) throw new ImageSimError("다른 일러스트가 생성 중입니다. 완료 후 다시 눌러 주세요.", 429);
+      while (jobs.size >= JOB_LIMIT) {
+        const finished = [...jobs.values()].find(job => job.finished !== undefined);
+        if (!finished) break;
+        jobs.delete(finished.id);
+      }
+
+      const job = {id: body.requestId, status: "animating"};
+      jobs.set(job.id, job);
+      active += 1;
+      json(res, 202, {id: job.id, status: job.status});
+      void run(job, {key, imageModel}, topic, body.studyLevel === "middle" ? "middle" : "high");
+      return true;
+    } catch (error) {
+      req.resume();
+      const safe = error instanceof ImageSimError ? error : new ImageSimError("그림 생성 요청을 처리하지 못했습니다.");
+      json(res, safe.status, {error: safe.message});
+      return true;
+    }
+  };
+}
+
+module.exports = { handleImageSimulation: createImageSimulationHandler(), createImageSimulationHandler };

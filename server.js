@@ -1,3 +1,4 @@
+const { handleImageSimulation } = require("./image-simulation.cjs");
 const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
@@ -42,6 +43,7 @@ const DOCUMENT_EXTS = new Set([
 ]);
 
 const server = http.createServer(async (request, response) => {
+  if (await handleImageSimulation(request, response)) return;
   response.setHeader("X-Content-Type-Options", "nosniff");
   response.setHeader("Referrer-Policy", "no-referrer");
   response.setHeader("Cache-Control", "no-store");
