@@ -115,10 +115,26 @@ function hasMaterial(workspace, filename, locations = []) {
   );
 }
 
+async function materialLibrary() {
+  const data = await materialApi("documents");
+  const titles = new Set();
+  function collect(node) {
+    if (typeof node?.title === "string") titles.add(node.title);
+    if (Array.isArray(node?.items)) node.items.forEach(collect);
+  }
+  if (!Array.isArray(data.localFiles?.items)) throw new Error("문서함 목록을 확인할 수 없습니다.");
+  collect(data.localFiles);
+  return titles;
+}
+
 async function addLessonMaterial(filename, bytes, job) {
   try {
     if (hasMaterial(await materialWorkspace(), filename, job.locations)) {
       job.status = "indexed";
+      return;
+    }
+    if (job.uploadOnly && (await materialLibrary()).has(filename)) {
+      job.status = "uploaded";
       return;
     }
     if (!job.locations?.length) {
@@ -130,6 +146,11 @@ async function addLessonMaterial(filename, bytes, job) {
       job.locations = (Array.isArray(uploaded.documents) ? uploaded.documents : [])
         .map(doc => doc.location).filter(location => typeof location === "string");
       if (!job.locations.length) throw new Error("문서 등록 경로가 반환되지 않았습니다.");
+    }
+    if (job.uploadOnly) {
+      if (!(await materialLibrary()).has(filename)) throw new Error("문서함에서 파일이 확인되지 않았습니다.");
+      job.status = "uploaded";
+      return;
     }
     job.status = "embedding";
     await materialApi("workspace/" + encodeURIComponent(WORKSPACE_SLUG) + "/update-embeddings", {
@@ -155,15 +176,17 @@ async function handleLessonMaterialImport(request, response) {
   if (request.method === "GET") {
     try {
       const workspace = await materialWorkspace();
+      const library = await materialLibrary();
       const files = Object.keys(materialImportDigests).map(filename => {
         const job = materialImportJobs.get(filename);
         return {
           filename,
           status: hasMaterial(workspace, filename, job?.locations) ? "indexed" : job?.status || "waiting",
+          uploaded: library.has(filename),
           error: job?.error
         };
       });
-      return sendJson(response, 200, { workspace: workspace.name, files, partBatch: true });
+      return sendJson(response, 200, { workspace: workspace.name, files, inventory: true });
     } catch (error) {
       return sendJson(response, 502, { error: String(error.message).slice(0, 300) });
     }
@@ -184,7 +207,7 @@ async function handleLessonMaterialImport(request, response) {
     if (Array.from(materialImportJobs.values()).some(job => ["checking", "uploading", "embedding"].includes(job.status))) {
       return sendJson(response, 409, { error: "앞의 파일을 처리하고 있습니다." });
     }
-    const job = { status: "checking", locations: prev?.locations || [] };
+    const job = { status: "checking", locations: prev?.locations || [], uploadOnly: true };
     materialImportJobs.set(filename, job);
     void addLessonMaterial(filename, bytes, job);
     return sendJson(response, 202, { status: job.status });
