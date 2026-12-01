@@ -91,7 +91,7 @@ function inspectGif(bytes) {
     const flags = bytes[pos + 8];
     if (!w || !h || left + w > width || top + h > height) fail();
     frames += 1;
-    if (frames > 16 || width * height * frames > maxPixels) {
+    if (frames > 32 || width * height * frames > maxPixels) {
       throw new Error("생성된 애니메이션의 프레임 크기가 너무 큽니다.");
     }
     pos += 9 + (flags & 128 ? 3 * (2 << (flags & 7)) : 0);

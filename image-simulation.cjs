@@ -2,6 +2,7 @@
 
 const { createHash, timingSafeEqual } = require("node:crypto");
 const { decodeGifAnimation } = require("./animation-gif.cjs");
+const { encodeSimulationVideo } = require("./simulation-video.cjs");
 const ROOT = "/api/illustrated-simulations";
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const MAX_ANIMATION_BYTES = 8 * 1024 * 1024;
@@ -18,7 +19,7 @@ const MATERIAL_COLORS = [
   {name: "sky blue", hex: "#71c9ff"}
 ];
 const STANDARD_GIF = {quality: "high", frame_count: 9, frame_duration_ms: 200};
-const SLOW_GIF = {quality: "high", frame_count: 16, frame_duration_ms: 600};
+const DETAILED_GIF = {quality: "high", frame_count: 24, frame_duration_ms: 330};
 const SIMPLE_GIF = {quality: "low", frame_count: 6, frame_duration_ms: 300};
 
 class ImageSimError extends Error {
@@ -211,7 +212,7 @@ function createImageSimulationHandler({ env = process.env, fetcher = globalThis.
     let simplified = false;
     const minFrames = singleScene ? 3 : 2;
     try {
-      animation = await validatedGif(config, prompt, singleScene ? SLOW_GIF : STANDARD_GIF,
+      animation = await validatedGif(config, prompt, singleScene ? DETAILED_GIF : STANDARD_GIF,
         {timeout: 240_000, retryTiming: singleScene, minFrames}, onStatus);
     } catch (error) {
       if (!(error instanceof RetryableImageError)) throw error;
@@ -225,7 +226,7 @@ function createImageSimulationHandler({ env = process.env, fetcher = globalThis.
     }
     const {bytes, metadata} = animation;
     return {
-      bytes: bytes.length,
+      gif: bytes,
       clip: {
         simplified,
         animation: "data:image/gif;base64," + bytes.toString("base64"),
@@ -239,19 +240,27 @@ function createImageSimulationHandler({ env = process.env, fetcher = globalThis.
     try {
       const onStatus = status => { job.status = status; };
       if (scene) {
-        const {clip} = await makeClip(config, singleScenePrompt(topic, level, scene), onStatus, true);
+        const {clip, gif} = await makeClip(config, singleScenePrompt(topic, level, scene), onStatus, true);
+        job.status = "interpolating";
+        let video;
+        try {
+          video = await encodeSimulationVideo(gif, clip.frameCount);
+        } catch (error) {
+          logger.warn("image-simulation", error?.code === "ENOENT" ? "ffmpeg_unavailable" : "video_encoding_failed");
+        }
         job.result = {
           title: scene.title,
           imageModel: config.imageModel,
           materials: scene.materials.map((material, i) => ({...material, color: MATERIAL_COLORS[i].hex})),
-          ...clip
+          ...clip,
+          video
         };
       } else if (stages) {
         const clips = [];
         let size = 0;
         for (const stage of stages) {
           const result = await makeClip(config, imagePrompt(topic, level, stage));
-          size += result.bytes;
+          size += result.gif.length;
           if (size > STORYBOARD_LIMIT) throw new ImageSimError("전체 애니메이션 용량이 너무 큽니다. 범위를 좁혀 다시 생성해 주세요.");
           clips.push(result.clip);
           job.completed = clips.length;
