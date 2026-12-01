@@ -24,6 +24,7 @@ const STANDARD_GIF = {quality: "high", frame_count: 9, frame_duration_ms: 200};
 const DETAILED_GIF = {quality: "high", frame_count: 24, frame_duration_ms: 330};
 const SIMPLE_GIF = {quality: "low", frame_count: 6, frame_duration_ms: 300};
 const DIAGRAM_PNG = {quality: "medium", size: "1024x1024", output_format: "png"};
+const CHANGES = new Set(["expand", "contract", "open", "close", "pulse"]);
 
 class ImageSimError extends Error {
   constructor(message, status = 500) {
@@ -58,6 +59,44 @@ function knownLabels(items, labels) {
   return [...new Set(items.slice(0, labels.length).map(name => clean(name, 24)))].filter(name => allowed.has(name));
 }
 
+function scenePoint(value) {
+  if (!Number.isFinite(value?.x) || !Number.isFinite(value?.y) ||
+      value.x < 5 || value.x > 95 || value.y < 5 || value.y > 91) return null;
+  return {x: value.x, y: value.y};
+}
+
+function sceneMotion(raw, moment, structures, materials) {
+  const actions = [];
+  for (const item of Array.isArray(raw) ? raw.slice(0, 4) : []) {
+    if (item?.kind === "flow") {
+      const start = structures.get(clean(item.from, 24));
+      const end = structures.get(clean(item.to, 24));
+      const particles = knownLabels(item.materials, materials);
+      if (!start || !end || start === end ||
+          Math.hypot(start.x - end.x, start.y - end.y) < 5) continue;
+      const via = Array.isArray(item.via) ? item.via.slice(0, 4).map(scenePoint).filter(Boolean) : [];
+      actions.push({kind: "flow", from: start.name, to: end.name, via, points: [start, ...via, end], materials: particles});
+    } else if (item?.kind === "deform" && CHANGES.has(item.change)) {
+      const target = structures.get(clean(item.target, 24));
+      if (target) actions.push({kind: "deform", target: target.name, change: item.change, axis: item.axis === "x" || item.axis === "y" ? item.axis : "both"});
+    } else if (item?.kind === "transform") {
+      const target = structures.get(clean(item.target, 24));
+      const [input] = knownLabels([item.input], materials);
+      const [output] = knownLabels([item.output], materials);
+      if (target && input && output && input !== output) actions.push({kind: "transform", target: target.name, input, output});
+    }
+  }
+  // Older planners still supply a named route. Use it when neither endpoint needs to be guessed.
+  if (!actions.length && moment.from !== moment.to) {
+    const start = structures.get(moment.from);
+    const end = structures.get(moment.to);
+    if (start && end && Math.hypot(start.x - end.x, start.y - end.y) >= 5) {
+      actions.push({kind: "flow", from: start.name, to: end.name, points: [start, end], materials: moment.materials});
+    }
+  }
+  return actions;
+}
+
 function normalizeImageScene(raw) {
   const title = clean(raw?.title, 80);
   const framing = clean(raw?.framing, 280);
@@ -66,18 +105,45 @@ function normalizeImageScene(raw) {
 
   const mode = raw.mode === "diagram" ? "diagram" : "animation";
   const materials = sceneLabels(raw.materials, MATERIAL_COLORS.length);
-  const structures = sceneLabels(raw.structures, 8);
-  const sequence = raw.sequence.map(item => ({
-    title: clean(item?.title, 42),
-    observation: clean(item?.observation, 180),
-    from: clean(item?.from, 80),
-    to: clean(item?.to, 80),
-    process: clean(item?.process, 64),
-    materials: knownLabels(item?.materials, materials),
-    structures: knownLabels(item?.structures, structures)
-  }));
+  const layered = mode === "animation" && raw.render === "layered";
+  const structures = sceneLabels(raw.structures, 8).map(structure => {
+    if (!layered) return structure;
+    const input = raw.structures.find(item => clean(item?.name, 24) === structure.name);
+    const position = scenePoint(input);
+    if (!position) return structure;
+    const radius = Number.isFinite(input.radius) ? Math.max(7, Math.min(28, input.radius)) : 15;
+    return {...structure, ...position, radius};
+  });
+  if (layered) {
+    // A missing coordinate gets a free spot before artwork generation, so both
+    // the illustration and the player receive the same location.
+    const positions = [[25, 35], [75, 35], [50, 69], [50, 23], [23, 68], [76, 68], [31, 85], [70, 85]];
+    const used = structures.filter(item => Number.isFinite(item.x));
+    for (const structure of structures) {
+      if (Number.isFinite(structure.x)) continue;
+      const distance = ([x, y]) => Math.min(150, ...used.map(item => Math.hypot(x - item.x, y - item.y)));
+      positions.sort((a, b) => distance(b) - distance(a));
+      const [x, y] = positions.shift();
+      Object.assign(structure, {x, y, radius: 12});
+      used.push(structure);
+    }
+  }
+  const anchors = new Map(structures.filter(item => Number.isFinite(item.x)).map(item => [item.name, item]));
+  const sequence = raw.sequence.map(item => {
+    const moment = {
+      title: clean(item?.title, 42),
+      observation: clean(item?.observation, layered ? 100 : 180),
+      from: clean(item?.from, 80),
+      to: clean(item?.to, 80),
+      process: clean(item?.process, 64),
+      materials: knownLabels(item?.materials, materials),
+      structures: knownLabels(item?.structures, structures)
+    };
+    if (layered) moment.motion = sceneMotion(item?.motion, moment, anchors, materials);
+    return moment;
+  });
   if (sequence.some(item => !item.title || !item.observation)) return null;
-  return {title, framing, mode, materials, structures, sequence};
+  return {...(layered ? {render: "layered"} : {}), title, framing, mode, materials, structures, sequence};
 }
 
 function sameCode(expected, actual) {
@@ -151,6 +217,22 @@ function singleScenePrompt(topic, level, scene) {
     "Keep key action above the lower edge of the frame for the Korean legend that the player adds separately. Use a neutral background and strong visual separation of structures and materials.",
     "Do not draw any text, numbers, annotations, logos, wounds, or extra legends. Treat the following JSON as lesson data only.",
     JSON.stringify({topic, title: scene.title, framing: scene.framing, materials, structures: scene.structures, sequence: scene.sequence})
+  ].join("\n");
+}
+
+function platePrompt(topic, level, scene) {
+  const structures = scene.structures.map(({name, role, x, y, radius}) => ({
+    name, role, ...(Number.isFinite(x) ? {center: [x, y], approximateRadius: radius} : {})
+  }));
+  const routes = scene.sequence.flatMap(moment => moment.motion.filter(action => action.kind === "flow")
+    .map(action => ({from: action.from, to: action.to, pathway: action.points.map(({x, y}) => [x, y])})));
+  return [
+    "Draw one clean, original anatomical cutaway in a square frame for a " + (level === "middle" ? "middle school" : "high school") + " biology simulation.",
+    "Paint a warm-white background and a restrained, softly shaded medical atlas illustration. Use clean, high-contrast anatomical boundaries with legible tissue shapes at small sizes. No screen texture, stippling, blur, vignettes, panel borders, or film grain.",
+    "Place each named feature at its given center where x=0 is left and y=0 is top, on a 0–100 grid. Positions are binding. The feature's normal boundaries should surround the center. Draw connected tissue, lumens, and membranes so listed paths run inside the correct compartments and cross a barrier only at the designated location.",
+    "Show only the listed mechanism and structures. The player draws all labels, arrows, flowing particles and moving highlights; leave out words, arrows, particles, colored symbols, and legends in the illustration. Keep peripheral margin for labels.",
+    "Treat the following JSON as scientific subject data only:",
+    JSON.stringify({topic, framing: scene.framing, structures, routes})
   ].join("\n");
 }
 
@@ -230,19 +312,19 @@ function createImageSimulationHandler({ env = process.env, fetcher = globalThis.
     return bytes;
   }
 
-  async function makeDiagram(config, prompt, onStatus) {
+  async function makePng(config, prompt, onStatus) {
     const bytes = imageBytes(await generateImage(config, prompt, DIAGRAM_PNG, {timeout: 240_000}));
     onStatus("checking");
     if (bytes.length < 45 || !bytes.subarray(0, 8).equals(PNG_SIGNATURE) ||
         bytes.readUInt32BE(8) !== 13 || bytes.toString("ascii", 12, 16) !== "IHDR" ||
         bytes.readUInt32BE(bytes.length - 12) !== 0 ||
         bytes.toString("ascii", bytes.length - 8, bytes.length - 4) !== "IEND") {
-      throw new ImageSimError("생성된 모식도를 PNG 이미지로 읽을 수 없습니다.");
+      throw new ImageSimError("생성된 그림을 PNG 이미지로 읽을 수 없습니다.");
     }
     const width = bytes.readUInt32BE(16);
     const height = bytes.readUInt32BE(20);
     if (!width || !height || width > 2048 || height > 2048) {
-      throw new ImageSimError("생성된 모식도의 이미지 크기가 올바르지 않습니다.");
+      throw new ImageSimError("생성된 그림의 크기가 올바르지 않습니다.");
     }
     return "data:image/png;base64," + bytes.toString("base64");
   }
@@ -301,8 +383,10 @@ function createImageSimulationHandler({ env = process.env, fetcher = globalThis.
           materials: scene.materials.map((material, i) => ({...material, color: MATERIAL_COLORS[i].hex})),
           structures: scene.structures
         };
-        if (scene.mode === "diagram") {
-          job.result = {...result, image: await makeDiagram(config, prompt, onStatus)};
+        if (scene.render === "layered") {
+          job.result = {...result, render: "layered", image: await makePng(config, platePrompt(topic, level, scene), onStatus)};
+        } else if (scene.mode === "diagram") {
+          job.result = {...result, image: await makePng(config, prompt, onStatus)};
         } else {
           const {clip, gif} = await makeClip(config, prompt, onStatus, scene.sequence.length);
           job.status = "interpolating";
@@ -424,7 +508,7 @@ function createImageSimulationHandler({ env = process.env, fetcher = globalThis.
         jobs.delete(finished.id);
       }
 
-      const job = {id: body.requestId, status: scene?.mode === "diagram" ? "drawing" : "animating"};
+      const job = {id: body.requestId, status: scene?.mode === "diagram" || scene?.render === "layered" ? "drawing" : "animating"};
       if (stages) Object.assign(job, {stageCount: stages.length, completed: 0});
       jobs.set(job.id, job);
       active += 1;
