@@ -1496,11 +1496,11 @@
         builtinPreset: "nephron",
         summary: [
           "구조적·기능적 단위인 네프론(사구체 + 보먼주머니 + 세뇨관)에서 여과 → 재흡수 → 분비 과정을 거쳐 오줌을 생성합니다.",
-          "여과: 혈압 차로 물·포도당·아미노산·요소 등 저분자 물질이 보먼주머니로 이동(혈구·단백질 제외).",
-          "재흡수: 포도당·아미노산 100% 능동수송, 물·무기염류 선택적 재흡수. 분비: 여과되지 않은 노폐물을 세뇨관으로 능동수송."
+          "여과: 압력 차로 물과 포도당·아미노산·요소 같은 작은 용질이 보먼주머니로 이동합니다. 혈구와 대부분의 혈장 단백질은 혈액에 남습니다.",
+          "재흡수: 세뇨관 내강의 포도당·아미노산은 정상적으로 거의 모두 혈액 쪽으로 돌아가고, 물·무기염류는 몸의 필요에 따라 재흡수됩니다. 분비: 혈액 쪽의 일부 이온과 물질이 세뇨관 내강으로 이동합니다."
         ],
         interaction: "순환계 콩팥 동맥으로 들어온 혈액에서 간이 합성한 요소와 과잉 수분·무기염류를 걸러내어 체액의 삼투압과 항상성을 유지합니다.",
-        tip: "정상인의 오줌에 포도당과 단백질이 없는 이유는 다릅니다! 단백질은 '여과되지 않아서', 포도당은 '여과 후 100% 재흡수되어서'입니다.",
+        tip: "혈장 단백질은 대부분 여과 장벽을 통과하지 못합니다. 포도당은 여과되지만, 정상 조건에서는 세뇨관에서 거의 모두 재흡수됩니다.",
         askPrompt: "네프론의 여과·재흡수·분비 과정에서 단백질과 포도당이 오줌으로 나오지 않는 이유를 비교해 주세요."
       },
       bladder: {
@@ -3551,6 +3551,8 @@ const animationDecoderSource = "/*!\nBundled GIF decoder: gifuct-js 2.1.2 and js
 
 async function launchFilm(data) {
   const {plan, clip} = data;
+  const diagram = document.getElementById("diagram");
+  const isDiagram = plan.mode === "diagram" || Boolean(clip.image);
   const video = document.getElementById("film");
   const canvas = document.getElementById("gifFallback");
   const play = document.getElementById("play");
@@ -3565,9 +3567,12 @@ async function launchFilm(data) {
   document.getElementById("title").textContent = plan.title;
   document.getElementById("source").textContent = data.source;
   document.getElementById("description").textContent = plan.explanation;
+  const projection = document.getElementById("projection");
+  projection.dataset.mode = isDiagram ? "diagram" : "animation";
   for (const image of [video, canvas]) image.setAttribute("aria-label", plan.title + " 애니메이션");
+  diagram.alt = plan.title + " 모식도";
 
-  const materialLabels = clip.materials.map(material => {
+  const materialLabels = (clip.materials || []).map(material => {
     const tag = document.createElement("li");
     const swatch = document.createElement("span");
     swatch.className = "material-color";
@@ -3576,9 +3581,22 @@ async function launchFilm(data) {
     tag.title = material.role;
     tag.append(swatch, material.name);
     legend.append(tag);
-    return tag;
+    return {tag, name: material.name};
   });
   legend.hidden = !materialLabels.length;
+
+  const structures = document.getElementById("structures");
+  const structureLabels = (clip.structures || plan.structures || []).map(structure => {
+    const tag = document.createElement("div");
+    const name = document.createElement("dt");
+    name.textContent = structure.name;
+    const role = document.createElement("dd");
+    role.textContent = structure.role;
+    tag.append(name, role);
+    structures.append(tag);
+    return {tag, name: structure.name};
+  });
+  document.getElementById("structureKey").hidden = !structureLabels.length;
 
   for (const concept of plan.concepts) {
     const name = document.createElement("dt");
@@ -3594,25 +3612,24 @@ async function launchFilm(data) {
     if (parent !== window) parent.postMessage({kind: "organ-animation-playback", requestId: data.requestId, ready}, "*");
   }
 
-  function loadVideo() {
-    if (!clip.video?.startsWith("data:video/mp4;base64,") || !video.canPlayType("video/mp4")) return Promise.resolve(false);
+  function loadMedia(element, source, loadEvent, isReady) {
     return new Promise(resolve => {
       const timeout = setTimeout(() => finish(false), 5000);
       function finish(ready) {
         clearTimeout(timeout);
-        video.removeEventListener("loadeddata", onLoad);
-        video.removeEventListener("error", onError);
+        element.removeEventListener(loadEvent, onLoad);
+        element.removeEventListener("error", onError);
         if (!ready) {
-          video.removeAttribute("src");
-          video.load();
+          element.removeAttribute("src");
+          if (element === video) video.load();
         }
         resolve(ready);
       }
-      const onLoad = () => finish(Number.isFinite(video.duration) && video.duration > 0);
+      const onLoad = () => finish(isReady());
       const onError = () => finish(false);
-      video.addEventListener("loadeddata", onLoad);
-      video.addEventListener("error", onError);
-      video.src = clip.video;
+      element.addEventListener(loadEvent, onLoad);
+      element.addEventListener("error", onError);
+      element.src = source;
     });
   }
 
@@ -3650,20 +3667,30 @@ async function launchFilm(data) {
     };
   }
 
-  const playsVideo = await loadVideo();
+  let playsVideo = false;
   let drawGif;
+  let duration = 8000;
   try {
-    if (!playsVideo) drawGif = openGif();
+    if (isDiagram) {
+      const hasImage = /^data:image\/(?:png|jpeg|webp);base64,/.test(clip.image);
+      const loaded = hasImage && await loadMedia(diagram, clip.image, "load", () => diagram.naturalWidth > 0);
+      if (!loaded) throw new Error();
+      diagram.hidden = false;
+      document.getElementById("controls").hidden = true;
+    } else if (clip.video?.startsWith("data:video/mp4;base64,") && video.canPlayType("video/mp4")) {
+      playsVideo = await loadMedia(video, clip.video, "loadeddata", () => Number.isFinite(video.duration) && video.duration > 0);
+    }
+    if (!isDiagram && !playsVideo) drawGif = openGif();
   } catch {
-    document.getElementById("projection").hidden = true;
+    projection.hidden = true;
     document.getElementById("playbackError").hidden = false;
-    play.disabled = restart.disabled = speed.disabled = timeline.disabled = true;
+    document.getElementById("controls").hidden = true;
     report(false);
     return;
   }
   video.hidden = !playsVideo;
-  canvas.hidden = playsVideo;
-  const duration = playsVideo ? Math.round(video.duration * 1000) : 8000;
+  canvas.hidden = isDiagram || playsVideo;
+  if (playsVideo) duration = Math.round(video.duration * 1000);
   const {frameCount} = clip;
   timeline.max = String(duration);
 
@@ -3680,9 +3707,27 @@ async function launchFilm(data) {
     const label = document.createElement("strong");
     label.textContent = moment.title;
     const text = document.createElement("span");
+    text.className = "observation";
     text.textContent = moment.observation;
-    button.append(label, text);
+    button.append(label);
+    if (moment.from && moment.to) {
+      const route = document.createElement("span");
+      route.className = "mechanism-route";
+      const from = document.createElement("span");
+      from.textContent = moment.from;
+      const arrow = document.createElement("span");
+      arrow.textContent = moment.process ? moment.process + " →" : "→";
+      const to = document.createElement("span");
+      to.textContent = moment.to;
+      route.append(from, arrow, to);
+      button.append(route);
+    }
+    button.append(text);
     button.addEventListener("click", () => {
+      if (isDiagram) {
+        showPhase(index);
+        return;
+      }
       const firstFrame = Math.ceil(index * frameCount / plan.sequence.length);
       seek(Math.ceil(firstFrame * duration / frameCount));
     });
@@ -3690,6 +3735,23 @@ async function launchFilm(data) {
     sequence.append(entry);
     return button;
   });
+
+  function showPhase(phase) {
+    if (phase === shownPhase) return;
+    observationButtons[shownPhase]?.removeAttribute("aria-current");
+    observationButtons[phase].setAttribute("aria-current", "step");
+    const moment = plan.sequence[phase];
+    const activeStructures = new Set([...(moment.structures || []), moment.from, moment.to]);
+    for (const {tag, name} of materialLabels) tag.dataset.active = String(moment.materials?.includes(name) || false);
+    for (const {tag, name} of structureLabels) tag.dataset.active = String(activeStructures.has(name));
+    shownPhase = phase;
+  }
+
+  if (isDiagram) {
+    showPhase(0);
+    report(true);
+    return;
+  }
 
   function timeText(ms) {
     const seconds = Math.floor(ms / 1000);
@@ -3700,13 +3762,7 @@ async function launchFilm(data) {
     drawGif?.(elapsed, duration);
     const index = Math.min(frameCount - 1, Math.floor(elapsed * frameCount / duration));
     const phase = Math.floor(index * plan.sequence.length / frameCount);
-    if (phase !== shownPhase) {
-      observationButtons[shownPhase]?.removeAttribute("aria-current");
-      observationButtons[phase].setAttribute("aria-current", "step");
-      const active = plan.sequence[phase].materials;
-      materialLabels.forEach((tag, i) => { tag.dataset.active = String(active.includes(clip.materials[i].name)); });
-      shownPhase = phase;
-    }
+    showPhase(phase);
     timeline.value = String(Math.round(elapsed));
     const time = timeText(elapsed) + " / " + timeText(duration);
     if (clock.value !== time) clock.value = time;
@@ -3752,6 +3808,7 @@ async function launchFilm(data) {
   restart.addEventListener("click", () => seek(0));
   timeline.addEventListener("input", () => seek(Number(timeline.value)));
   if (playsVideo) {
+    video.playbackRate = Number(speed.value);
     speed.addEventListener("change", () => { video.playbackRate = Number(speed.value); });
     video.addEventListener("ended", () => {
       elapsed = duration;
@@ -3768,7 +3825,7 @@ function buildFilmHtml(plan, source, clip, requestId) {
     "\nlaunchFilm(" + safeFilmJson({plan, source, clip, requestId}) + ");";
   return `<!doctype html><html lang="ko"><head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src data:; base-uri 'none'; form-action 'none';">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src data:; img-src data:; base-uri 'none'; form-action 'none';">
     <title>기관계 작용 시뮬레이션</title><style>
       body{margin:0;background:#f7faf9;color:#20343a;font:15px/1.55 system-ui,sans-serif}
       main{margin:auto;max-width:1080px;padding:clamp(12px,2.5vw,24px)}
@@ -3781,11 +3838,20 @@ function buildFilmHtml(plan, source, clip, requestId) {
       .theater,#current{min-width:0;background:#fff;border:1px solid #d4e3de;border-radius:12px}
       .theater{overflow:hidden}
       .projection{position:relative;background:#202a34}
-      video,canvas{display:block;width:100%;height:auto;max-height:490px;object-fit:contain}
+      video,canvas,#diagram{display:block;width:100%;height:auto;max-height:490px;object-fit:contain}
+      .projection[data-mode=diagram]{background:#f1f7f4}
       .materials{position:absolute;inset:auto 8px 8px;display:flex;justify-content:center;gap:5px;flex-wrap:wrap;margin:0;padding:0;list-style:none}
+      .projection[data-mode=diagram] .materials{position:static;padding:6px 8px}
       .materials li{display:flex;align-items:center;gap:5px;padding:3px 8px;border:1px solid #ffffff4a;border-radius:20px;background:#111d28ef;color:#fff;font-size:clamp(11px,2.4vw,14px);font-weight:650;line-height:1.35;overflow-wrap:anywhere}
       .materials li[data-active=true]{border-color:#f0faef}
       .material-color{width:9px;height:9px;flex:none;border-radius:50%}
+      .structure-key{border-bottom:1px solid #dce9e4;padding:10px 12px;background:#f8fbf9}
+      .structure-key h3{font-size:13px;margin:0 0 6px}
+      .structure-key dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:5px;margin:0}
+      .structure-key dl div{border:1px solid #d4e3de;border-radius:6px;padding:4px 7px;overflow-wrap:anywhere}
+      .structure-key dl div[data-active=true]{background:#def2e8;border-color:#93b9ac}
+      .structure-key dt{font-size:13px;font-weight:700;color:#245d50}
+      .structure-key dd{margin:1px 0 0;font-size:12px;line-height:1.35;color:#48635d}
       #current{padding:12px 15px}
       #description{margin-bottom:14px;overflow-wrap:anywhere}
       .learning-section{margin-top:15px}
@@ -3796,7 +3862,10 @@ function buildFilmHtml(plan, source, clip, requestId) {
       .sequence button[aria-current=step]{border-color:#a8cec2;background:#e5f4ed;color:#174d42}
       .sequence button[aria-current=step]::before{background:#267b65}
       .sequence button strong,.sequence button span{overflow-wrap:anywhere}
-      .sequence button span{font-size:13px}
+      .observation{font-size:13px}
+      .mechanism-route{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;font-size:12px;font-weight:650}
+      .mechanism-route span:nth-child(odd){border-radius:4px;padding:1px 5px;background:#d6ebe2;color:#194e44}
+      .mechanism-route span:nth-child(2){color:#286551}
       .concepts{margin:0;display:grid;gap:7px}
       .concepts div{border-top:1px solid #dfebe6;padding-top:6px}
       .concepts dt{font-weight:700;color:#245d50}
@@ -3820,13 +3889,15 @@ function buildFilmHtml(plan, source, clip, requestId) {
         <div class="projection" id="projection">
           <video id="film" aria-describedby="description" preload="auto" muted playsinline hidden></video>
           <canvas id="gifFallback" role="img" aria-describedby="description" hidden></canvas>
-          <ul id="materials" class="materials" aria-label="애니메이션 속 물질 이름" hidden></ul>
+          <img id="diagram" alt="" aria-describedby="description" hidden>
+          <ul id="materials" class="materials" aria-label="등장 물질" hidden></ul>
         </div>
-        <p id="playbackError" role="alert" hidden>애니메이션을 읽지 못했습니다.</p>
-        <div class="controls">
+        <section id="structureKey" class="structure-key" aria-labelledby="structureTitle" hidden><h3 id="structureTitle">기관·구조</h3><dl id="structures"></dl></section>
+        <p id="playbackError" role="alert" hidden>생성된 장면을 불러오지 못했습니다.</p>
+        <div id="controls" class="controls">
           <div class="actions"><button type="button" id="play">재생</button>
           <button type="button" id="restart">처음부터</button><label for="speed">재생 속도</label>
-          <select id="speed"><option value=".5">0.5배</option><option value="1" selected>1배</option><option value="1.5">1.5배</option></select></div>
+          <select id="speed"><option value=".5">0.5배</option><option value="1">1배</option><option value="1.5" selected>1.5배</option><option value="2">2배</option></select></div>
           <div class="seek">
             <input id="progress" type="range" min="0" value="0" step="1" aria-label="애니메이션 재생 위치">
             <output id="clock" for="progress" aria-live="off"></output>
@@ -3835,7 +3906,7 @@ function buildFilmHtml(plan, source, clip, requestId) {
       </div>
       <section id="current" aria-labelledby="chapter">
         <h2 id="chapter">현상 설명</h2><p id="description"></p>
-        <section class="learning-section" aria-labelledby="sequenceTitle"><h3 id="sequenceTitle">관찰 순서</h3><ol id="sequence" class="sequence"></ol></section>
+        <section class="learning-section" aria-labelledby="sequenceTitle"><h3 id="sequenceTitle">작용 경로와 관찰 순서</h3><ol id="sequence" class="sequence"></ol></section>
         <section class="learning-section" aria-labelledby="conceptsTitle"><h3 id="conceptsTitle">핵심 개념</h3><dl id="concepts" class="concepts"></dl></section>
       </section>
     </div>
@@ -3844,6 +3915,7 @@ function buildFilmHtml(plan, source, clip, requestId) {
 
 let mechanismPending = false;
 let enteredCode = "";
+let lastSimOptions = {};
 
 function setSimulationBusy(busy) {
   aiSimFrame.setAttribute("aria-busy", String(busy));
@@ -3882,12 +3954,15 @@ function requestClassroomCode() {
   });
 }
 
-async function requestFilmPlan(topic, level) {
+async function requestFilmPlan(topic, level, options) {
   const reply = await fetch("/api/simulate", {
     method: "POST",
     headers: {"Content-Type": "application/json"},
     signal: AbortSignal.timeout(60_000),
-    body: JSON.stringify({topic, studyLevel: level, format: "single-scene"})
+    body: JSON.stringify({
+      topic, studyLevel: level, format: "single-scene",
+      context: options.context, visualizationMode: options.format
+    })
   });
   const {plan, error} = await reply.json().catch(() => ({}));
   if (!reply.ok || !plan?.sequence?.length || !plan.concepts?.length) {
@@ -3916,14 +3991,15 @@ function updateSimulationStatus(title) {
 }
 
 async function generateFilmClip(topic, plan, level, code, requestId) {
-  const {title, framing, materials, sequence} = plan;
+  const {title, framing, materials, structures, sequence, mode} = plan;
   let state = await imageJob("", code, {
     method: "POST",
     headers: {"Content-Type": "application/json"},
-    body: JSON.stringify({topic, studyLevel: level, requestId, scene: {title, framing, materials, sequence}})
+    body: JSON.stringify({topic, studyLevel: level, requestId, scene: {title, framing, materials, structures, sequence, mode}})
   });
   const deadline = performance.now() + 570_000;
   const messages = {
+    drawing: "GPT Image가 요청한 모식도를 그리고 있습니다.",
     animating: "GPT Image가 한 장면을 만드는 중입니다.",
     retrying: "GPT Image에 호환 설정으로 다시 요청하는 중입니다.",
     checking: "생성된 애니메이션 프레임을 확인하고 있습니다.",
@@ -3940,11 +4016,15 @@ async function generateFilmClip(topic, plan, level, code, requestId) {
     state = await imageJob("/" + requestId, code);
     verifyWork();
   }
-  if (state.status === "failed") throw new Error(state.error || "GPT Image가 애니메이션을 만들지 못했습니다.");
+  if (state.status === "failed") throw new Error(state.error || "GPT Image가 시각화 자료를 만들지 못했습니다.");
   const result = state.result;
-  if (!result?.animation?.startsWith("data:image/gif;base64,") || !Array.isArray(result.materials) ||
+  if (mode === "diagram") {
+    if (!/^data:image\/(png|jpeg|webp);base64,/.test(result?.image)) {
+      throw new Error("표시할 GPT Image 모식도를 받지 못했습니다.");
+    }
+  } else if (!result?.animation?.startsWith("data:image/gif;base64,") || !Array.isArray(result.materials) ||
       !Number.isInteger(result.frameCount) || result.frameCount < sequence.length) {
-    throw new Error("재생할 GPT 이미지 프레임을 받지 못했습니다.");
+    throw new Error("재생할 GPT Image 프레임을 받지 못했습니다.");
   }
   return result;
 }
@@ -3956,7 +4036,7 @@ function prepareFilmPlayback(html, requestId) {
       clearTimeout(timer);
       window.removeEventListener("message", onPlayback);
       if (ready) resolve();
-      else reject(new Error("생성한 GPT Image 애니메이션을 브라우저에서 읽지 못했습니다."));
+      else reject(new Error("생성한 GPT Image 자료를 브라우저에서 읽지 못했습니다."));
     }
     function onPlayback(event) {
       if (event.source !== aiSimFrame.contentWindow || event.origin !== "null") return;
@@ -3969,7 +4049,13 @@ function prepareFilmPlayback(html, requestId) {
   });
 }
 
-async function requestMechanism(topicValue) {
+function visualizationFormat(topic) {
+  const diagram = /모식도|도식|개념도|흐름도|schematic|diagram/i.test(topic) &&
+    !/(모식도|도식|개념도|흐름도)\s*(말고|대신)/.test(topic);
+  return diagram ? "diagram" : "animation";
+}
+
+async function requestMechanism(topicValue, options = {}) {
   const topic = String(topicValue || "").trim().slice(0, 240);
   if (mechanismPending) return;
   switchTab("aisim");
@@ -3986,15 +4072,19 @@ async function requestMechanism(topicValue) {
     const code = await requestClassroomCode();
     if (!code) return;
     lastSimTopic = topic;
+    lastSimOptions = {
+      context: typeof options.context === "string" ? options.context.slice(0, 3600) : "",
+      format: options.format || visualizationFormat(topic)
+    };
     const level = currentStudyLevel();
     setSimulationBusy(true);
     updateSimulationStatus("요청한 작용을 한 장면으로 구성하는 중입니다.");
     aiSimEmptyDesc.textContent = "주제 · " + topic;
     stopTimer = startSimulationTimer();
-    const plan = await requestFilmPlan(topic, level);
+    const plan = await requestFilmPlan(topic, level, lastSimOptions);
     const requestId = crypto.randomUUID();
     const result = await generateFilmClip(topic, plan, level, code, requestId);
-    updateSimulationStatus("애니메이션에 물질 이름과 관찰 순서를 맞추는 중입니다.");
+    updateSimulationStatus("기관 이름과 물질 이동 경로를 화면에 표시하는 중입니다.");
     const source = "GPT Image · " + result.imageModel;
     const html = buildFilmHtml(plan, source, result, requestId);
     await prepareFilmPlayback(html, requestId);
@@ -4016,7 +4106,7 @@ async function requestMechanism(topicValue) {
 }
 
 mechanismBtn.addEventListener("click", () => requestMechanism(aiSimInput.value));
-regenSimBtn.addEventListener("click", () => requestMechanism(lastSimTopic));
+regenSimBtn.addEventListener("click", () => requestMechanism(lastSimTopic, lastSimOptions));
 
     /* =========================================================
        7. AI TUTOR CHAT + TAG PARSING + RAG SOURCES + ATTACHMENTS
@@ -4067,8 +4157,40 @@ regenSimBtn.addEventListener("click", () => requestMechanism(lastSimTopic));
       }
     });
 
+    const pairedStudyReplies = new WeakMap();
+
+    function studyQuestion(text) {
+      const question = String(text || "").replace(/\n\n📎 첨부 \d+개:[\s\S]*$/, "").trim();
+      return question === "첨부 자료 분석 요청" ? "" : question;
+    }
+
+    function matchingStudyOrgans(text) {
+      return Object.entries(ORGAN_KEYWORDS).filter(([, keywords]) => keywords.some((keyword) => {
+        if (keyword === "입") return /(?:^|[^가-힣])입(?:안|에서|으로|과|의|은|는|을|이)?(?=$|[^가-힣])/.test(text);
+        if (["배출", "분비", "여과", "재흡수", "혈압"].includes(keyword)) return false;
+        return text.includes(keyword);
+      })).map(([id]) => id).slice(0, 3);
+    }
+
+    function priorStudyQuestion(question) {
+      const refersBack = /^(?:그(?:럼|러면|렇다면|때|것|거|중|다음)|이(?:때|경우|과정|현상)|방금|위(?:의|에서)|왜(?:\s|[?？]*$)|더\s+(?:자세히|쉽게))/.test(question);
+      if (!refersBack || matchingStudyOrgans(question).length || /소화계|순환계|호흡계|배설계/.test(question)) return "";
+      const previous = pairedStudyReplies.get(messagesEl.lastElementChild);
+      return previous?.priorQuestion || previous?.question || "";
+    }
+
+    function studySimulationContext(question, answer, priorQuestion) {
+      const prior = priorQuestion ? `앞서 다룬 질문: ${priorQuestion.slice(0, 420)}\n` : "";
+      const prefix = `${prior}현재 질문: ${question.slice(0, 600)}\n현재 답변:\n`;
+      const limit = 3600 - prefix.length;
+      const content = answer.length <= limit ? answer : `${answer.slice(0, limit - 552)}\n…\n${answer.slice(-549)}`;
+      return prefix + content;
+    }
+
     async function sendMessageText(message) {
       if (sending || (!message && !attachments.length)) return;
+      const question = studyQuestion(message);
+      const priorQuestion = priorStudyQuestion(question);
       const attachSummary = attachments.length
         ? `\n\n📎 첨부 ${attachments.length}개: ${attachments.map((a) => a.name).join(", ")}`
         : "";
@@ -4105,7 +4227,7 @@ regenSimBtn.addEventListener("click", () => requestMechanism(lastSimTopic));
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data.error || "채팅 요청에 실패했습니다.");
 
-        renderBotReply(pending, data.textResponse, data.files, data.sources, message);
+        renderBotReply(pending, data.textResponse, data.files, data.sources, question, priorQuestion);
         setConnectionStatus(true, "AnythingLLM 연결됨");
       } catch (err) {
         pending.innerHTML = `<div class="msg-md"><p>⚠️ <strong>요청 오류:</strong> ${escapeHtml(err.message)}</p><p>좌측 <b>인체 탐색</b>과 <b>통합 시뮬레이터</b> 탭은 API 한도와 무관하게 계속 사용하실 수 있습니다.</p></div>`;
@@ -4118,7 +4240,7 @@ regenSimBtn.addEventListener("click", () => requestMechanism(lastSimTopic));
       }
     }
 
-    function renderBotReply(el, rawText, files, sources, userQuestion) {
+    function renderBotReply(el, rawText, files, sources, userQuestion, priorQuestion = "", syncVisual = true) {
       const text = String(rawText || "");
       const visualMatch = text.match(/\[VISUAL:\s*([^\]]+)\]/i);
       let systems = [];
@@ -4129,41 +4251,29 @@ regenSimBtn.addEventListener("click", () => requestMechanism(lastSimTopic));
           .replace(/systems?\s*:/i, "")
           .split(",")
           .map((s) => s.trim().toLowerCase())
-          .filter(Boolean);
+          .filter((id) => SYSTEM_LIST.includes(id));
         if (parts[1]) {
           organs = parts[1]
             .replace(/focus\s*:/i, "")
             .split(",")
             .map((s) => s.trim().toLowerCase())
-            .filter(Boolean);
+            .filter((id) => Object.hasOwn(ORGANS, id));
         }
       }
-
-      const simMatch = text.match(/\[SIM_TOPIC:\s*([^\]]+)\]/i);
-      let simTopic = simMatch ? simMatch[1].trim() : "";
 
       const cleanText = text
         .replace(/\[VISUAL:[^\]]*\]/gi, "")
         .replace(/\[SIM_TOPIC:[^\]]*\]/gi, "")
         .trim();
 
-      if (!organs.length && !systems.length) {
-        const combined = `${userQuestion} ${cleanText}`;
-        for (const [orgId, kws] of Object.entries(ORGAN_KEYWORDS)) {
-          if (kws.some((kw) => combined.includes(kw))) {
-            organs.push(orgId);
-            if (!systems.includes(ORGANS[orgId].sys)) systems.push(ORGANS[orgId].sys);
-          }
+      if (syncVisual) {
+        const directOrgans = matchingStudyOrgans(userQuestion);
+        const questionOrgans = directOrgans.length ? directOrgans : matchingStudyOrgans(priorQuestion);
+        if (questionOrgans.length || (!organs.length && !systems.length)) {
+          organs = questionOrgans.length ? questionOrgans : matchingStudyOrgans(cleanText);
+          systems = [...new Set(organs.map((id) => ORGANS[id].sys))];
         }
-        organs = organs.slice(0, 3);
-      }
-
-      if (organs.length || systems.length) {
-        applyVisualSync(systems, organs);
-      }
-
-      if (!simTopic && organs.length) {
-        simTopic = `${organs.map((id) => ORGANS[id].name).join("·")}의 작용과 기관계 상호작용`;
+        if (organs.length || systems.length) applyVisualSync(systems, organs);
       }
 
       el.innerHTML = `<div class="msg-md">${renderSimpleMarkdown(cleanText)}</div>`;
@@ -4181,29 +4291,35 @@ regenSimBtn.addEventListener("click", () => requestMechanism(lastSimTopic));
         el.appendChild(srcWrap);
       }
 
-      if (simTopic) {
+      if (userQuestion && cleanText) {
+        pairedStudyReplies.set(el, {question: userQuestion, priorQuestion, text: cleanText});
         const actions = document.createElement("div");
         actions.className = "msg-actions";
 
         const simBtn = document.createElement("button");
         simBtn.type = "button";
         simBtn.className = "sim-trigger-btn";
-        simBtn.textContent = `🔬 시뮬레이션으로 보기: ${simTopic}`;
-        simBtn.addEventListener("click", () => requestMechanism(simTopic));
+        const label = userQuestion.replace(/\s+/g, " ");
+        const viewAction = visualizationFormat(userQuestion) === "diagram" ? "모식도 만들기" : "시뮬레이션으로 보기";
+        simBtn.textContent = `🔬 ${viewAction}: ${label.length > 100 ? label.slice(0, 100) + "…" : label}`;
+        simBtn.addEventListener("click", () => requestMechanism(userQuestion, {
+          context: studySimulationContext(userQuestion, cleanText, priorQuestion)
+        }));
         actions.appendChild(simBtn);
 
-        const matchedPreset = guessBuiltinPreset(`${userQuestion} ${simTopic}`);
-        const builtBtn = document.createElement("button");
-        builtBtn.type = "button";
-        builtBtn.className = "builtin-link-btn";
-        builtBtn.textContent =
-          matchedPreset === "gas"
-            ? "⚙️ 기체 교환 내장 시뮬레이터"
-            : matchedPreset === "nephron"
-              ? "⚙️ 네프론 내장 시뮬레이터"
-              : "⚙️ 4대 기관계 내장 시뮬레이터";
-        builtBtn.addEventListener("click", () => openBuiltinPreset(matchedPreset));
-        actions.appendChild(builtBtn);
+        const matchedPreset = guessBuiltinPreset(userQuestion) || guessBuiltinPreset(priorQuestion);
+        if (matchedPreset) {
+          const builtBtn = document.createElement("button");
+          builtBtn.type = "button";
+          builtBtn.className = "builtin-link-btn";
+          builtBtn.textContent = {
+            gas: "⚙️ 기체 교환 내장 시뮬레이터",
+            nephron: "⚙️ 네프론 내장 시뮬레이터",
+            integrated: "⚙️ 4대 기관계 내장 시뮬레이터"
+          }[matchedPreset];
+          builtBtn.addEventListener("click", () => openBuiltinPreset(matchedPreset));
+          actions.appendChild(builtBtn);
+        }
 
         el.appendChild(actions);
       }
@@ -4224,9 +4340,10 @@ regenSimBtn.addEventListener("click", () => requestMechanism(lastSimTopic));
     }
 
     function guessBuiltinPreset(text) {
-      if (/네프론|사구체|보먼|세뇨관|여과|재흡수|콩팥|오줌|ADH|배설/.test(text)) return "nephron";
-      if (/폐포|분압|확산|외호흡|내호흡|기체 교환|호흡|날숨/.test(text)) return "gas";
-      return "integrated";
+      if (/네프론|사구체|보먼|세뇨관|콩팥|오줌|ADH|배설계/i.test(text)) return "nephron";
+      if (/폐포|외호흡|내호흡|기체\s*교환|날숨/.test(text)) return "gas";
+      if (/4대\s*기관계|기관계.*상호작용/.test(text)) return "integrated";
+      return "";
     }
 
     function addUserMessage(text) {
@@ -4244,7 +4361,11 @@ regenSimBtn.addEventListener("click", () => requestMechanism(lastSimTopic));
     const loadChatBtn = document.getElementById("loadChatBtn");
     function readSavedChats() { try { const value = JSON.parse(localStorage.getItem(CHAT_STORAGE_KEY) || "[]"); return Array.isArray(value) ? value : []; } catch (_) { return []; } }
     function saveCurrentChat() {
-      const entries = [...messagesEl.querySelectorAll(".message")].map((el) => ({ role: el.classList.contains("user") ? "user" : "bot", text: el.classList.contains("user") ? el.textContent : (el.querySelector(".msg-md")?.innerText || el.innerText || "") })).filter((entry) => entry.text.trim());
+      const entries = [...messagesEl.querySelectorAll(".message")].map((el) => {
+        if (el.classList.contains("user")) return {role: "user", text: el.textContent};
+        const reply = pairedStudyReplies.get(el);
+        return {role: "bot", text: reply?.text || el.querySelector(".msg-md")?.innerText || el.innerText || "", reply: Boolean(reply)};
+      }).filter((entry) => entry.text.trim());
       if (!entries.length) { alert("저장할 대화가 아직 없습니다."); return; }
       const saved = { id: Date.now().toString(), title: entries.find((entry) => entry.role === "user")?.text.slice(0, 42) || "기관계 학습 대화", savedAt: new Date().toLocaleString("ko-KR"), entries };
       try {
@@ -4281,10 +4402,25 @@ regenSimBtn.addEventListener("click", () => requestMechanism(lastSimTopic));
         button.append(title, meta);
         button.addEventListener("click", () => {
           messagesEl.replaceChildren();
-          for (const entry of chat.entries || []) {
+          let question = "";
+          let priorQuestion = "";
+          for (const entry of Array.isArray(chat.entries) ? chat.entries : []) {
             if (!entry || typeof entry.text !== "string") continue;
-            if (entry.role === "user") addUserMessage(entry.text);
-            else if (entry.role === "bot") addBotMessage(entry.text);
+            if (entry.role === "user") {
+              question = studyQuestion(entry.text);
+              priorQuestion = priorStudyQuestion(question);
+              addUserMessage(entry.text);
+            } else if (entry.role === "bot") {
+              const legacyReply = entry.reply === undefined &&
+                !/^\s*(?:답변을 준비하고 있어요|(?:⚠️?\s*)?요청 오류\s*:)/.test(entry.text);
+              if (question && (entry.reply === true || legacyReply)) {
+                renderBotReply(addBotMessage(""), entry.text, null, null, question, priorQuestion, false);
+              } else {
+                addBotMessage(entry.text);
+              }
+              question = "";
+              priorQuestion = "";
+            }
           }
           messagesEl.scrollTop = messagesEl.scrollHeight;
           dialog.close();
