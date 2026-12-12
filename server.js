@@ -20,6 +20,8 @@ const MAX_ATTACHMENT_CHARS = 18 * 1024 * 1024;
 const CHAT_TIMEOUT_MS = 180_000;
 const SIM_TIMEOUT_MS = 55_000;
 const ASTRA_TOTAL_TIMEOUT_MS = 90_000;
+const ASTRA_BLUEPRINT_TIMEOUT_MS = 55_000;
+const ASTRA_BLUEPRINT_MAX_TOKENS = 8000;
 const ASTRA_JOB_RETENTION_MS = 15 * 60_000;
 const ASTRA_JOB_LIMIT = 12;
 
@@ -162,9 +164,9 @@ async function chat(request, response) {
 }
 
 /* =========================================================================
-   Hybrid 3D + 60fps Engine:
-   Step 1) gpt-6.3-astra가 정밀 생리 설계도(JSON) 작성 (~8-15초)
-   Step 2) gpt-image-2.6-sunburst가 1024x1024 3D 의학 단면 PNG 생성 (~15-30초)
+   Hybrid 3D + 60fps Engine v2:
+   Step 1) gpt-6.3-astra가 정밀 생리 설계도(JSON) 작성 (max 8000 tokens, 55s)
+   Step 2) gpt-image-2.6-sunburst가 1024x1024 3D 의학 단면 PNG 생성
    Step 3) 검증된 서버 고정 60fps 실시간 수축·발광입자·슬라이더 플레이어 조립
    ========================================================================= */
 function pruneAstraJobs() {
@@ -236,18 +238,35 @@ async function runHybridAstraJob(job, apiKey, astraModel, imageModel, params) {
     job.model = `1/2 ${astraModel}`;
     job.status = "thinking";
     const { systemPrompt, userPrompt } = buildBlueprintPrompts(topic, studyLevel, language, context);
-    const jsonDeadline = Math.min(deadline - 15_000, Date.now() + 60_000);
-    const rawBlueprint = await callAstraJson(apiKey, astraModel, systemPrompt, userPrompt, jsonDeadline, (chars) => {
-      job.status = "coding";
-      job.chars = chars;
-    });
+    const jsonDeadline = Math.min(deadline - 20_000, Date.now() + ASTRA_BLUEPRINT_TIMEOUT_MS);
+    const { text: rawBlueprint, finishReason } = await callAstraJson(
+      apiKey, astraModel, systemPrompt, userPrompt, jsonDeadline,
+      (chars) => { job.status = "coding"; job.chars = chars; }
+    );
 
-    const parsed = parseLooseJson(stripThinkingBlocks(rawBlueprint));
+    const cleaned = stripThinkingBlocks(rawBlueprint);
+    const parsed = parseLooseJson(cleaned);
     const blueprint = normalizeHybridBlueprint(parsed, topic, studyLevel, language);
+
     if (!blueprint) {
+      const reason = !cleaned
+        ? (finishReason === "length" ? "토큰 한도 도달로 응답 비어 있음" : "응답 비어 있음")
+        : !parsed
+          ? (finishReason === "length" ? "JSON 출력이 중간에 잘림" : "JSON 파싱 실패")
+          : "필수 항목(구조/단계) 누락";
+      console.warn(
+        "[Hybrid Blueprint 실패]",
+        JSON.stringify({
+          model: astraModel,
+          finishReason,
+          rawLen: cleaned.length,
+          parsedKeys: parsed && typeof parsed === "object" ? Object.keys(parsed) : null,
+          preview: cleaned.slice(0, 260),
+        })
+      );
       throw new Error(language === "en"
-        ? "Could not compose the physiological mechanism blueprint. Please try again."
-        : "생리 메커니즘 설계도를 구성하지 못했습니다. 다시 시도해 주세요.");
+        ? `Could not compose the mechanism blueprint (${reason}). Please try again.`
+        : `생리 메커니즘 설계도를 구성하지 못했습니다 (${reason}). 다시 시도해 주세요.`);
     }
 
     // 2단계: gpt-image-2.6으로 1024x1024 3D 의학 단면 PNG 생성
@@ -281,16 +300,16 @@ function buildBlueprintPrompts(topic, studyLevel, language, context) {
 
   const systemPrompt = [
     "You design a scientifically accurate 3D medical cutaway + 60fps particle animation blueprint for a human biology simulation.",
-    "OUTPUT ONLY ONE valid JSON object (no Markdown fences, no extra prose).",
-    "SCOPE: Everyday foods, drinks, or stimuli affecting human organs (e.g., coffee/caffeine stimulating gastrin, gastric acid HCl, peristalsis, and relaxing lower esophageal sphincter; salty food affecting kidney water reabsorption; exercise affecting heart/lungs; alcohol in liver) are CORE human physiology topics—always design a rich, vivid biological mechanism for them.",
-    "COORDINATE SYSTEM: Square 0–100 grid (x=0 left, x=100 right, y=0 top, y=100 bottom). Place 4 to 6 key anatomical structures at well-spaced positions (x: 16–84, y: 16–80, radius: 10–20) inside the central cutaway area so none overlap.",
-    "MATERIALS (2 to 4 tracked substances): choose distinct visual types from [\"rbc\", \"droplet\", \"gas\", \"large\", \"ion\"] and bright luminous hex colors (e.g., #5ef2c0, #ffd15c, #c9a8ff, #5ccbff, #ff5c77). Use \"rbc\" for red blood cells, \"large\" for large molecules like plasma proteins that stay inside vessels, \"gas\" for O2/CO2, and \"droplet\" or \"ion\" for water, caffeine, acid, glucose, urea, hormones.",
-    "SEQUENCE (3 clear steps): Each step MUST include concrete motion actions:",
-    "- flow: {\"kind\":\"flow\",\"from\":\"ExactStructureName\",\"to\":\"ExactStructureName\",\"via\":[{\"x\":50,\"y\":50}],\"materials\":[\"ExactMaterialName\"]} (provide 1–3 curved via waypoints inside hollow lumens or crossing membranes/barriers).",
-    "- deform: {\"kind\":\"deform\",\"target\":\"ExactStructureName\",\"change\":\"contract|expand|open|close|pulse\"} (animates the 3D organ image itself!).",
-    "- transform: {\"kind\":\"transform\",\"target\":\"ExactStructureName\",\"input\":\"ExactMaterialName\",\"output\":\"ExactMaterialName\"} (shows glowing biochemical conversion or triggered secretion).",
-    "SLIDERS (1 to 2 interactive physiological variables directly tied to the topic, e.g., Caffeine Intake / Glomerular Blood Pressure / Exercise Intensity): each has label, min, max, default, unit, metricLabel, metricUnit.",
-    "IMAGE PROMPT: Write `imagePrompt` in English describing ONE ultra-detailed 3D CGI medical cutaway illustration (Cinema4D / Blender educational medical style) matching the exact structure coordinates on a clean deep dark navy background (#07111e), with translucent lumens, realistic glossy wet tissues, pores/valves/folds, and ZERO text, letters, numbers, arrows, or floating particles.",
+    "OUTPUT ONLY ONE valid JSON object (no Markdown fences, no extra commentary). Keep values concise so the JSON finishes cleanly.",
+    "SCOPE: Everyday foods, drinks, or stimuli affecting human organs (e.g., coffee/caffeine stimulating gastrin, gastric acid HCl, peristalsis, and relaxing lower esophageal sphincter; salty food affecting kidney water reabsorption; exercise affecting heart/lungs; alcohol in liver) are CORE human physiology topics—always design a vivid biological mechanism for them.",
+    "COORDINATE SYSTEM: Square 0–100 grid (x=0 left, x=100 right, y=0 top, y=100 bottom). Place 4 to 6 key anatomical structures at well-spaced positions (x: 16–84, y: 16–80, radius: 10–20) inside the cutaway.",
+    "MATERIALS (2 to 4 tracked substances): choose visual types from [\"rbc\", \"droplet\", \"gas\", \"large\", \"ion\"] and luminous hex colors (e.g., #5ef2c0, #ffd15c, #c9a8ff, #5ccbff, #ff5c77).",
+    "SEQUENCE (3 steps): Each step MUST include concrete motion actions:",
+    "- flow: {\"kind\":\"flow\",\"from\":\"ExactStructureName\",\"to\":\"ExactStructureName\",\"via\":[{\"x\":50,\"y\":50}],\"materials\":[\"ExactMaterialName\"]}",
+    "- deform: {\"kind\":\"deform\",\"target\":\"ExactStructureName\",\"change\":\"contract|expand|open|close|pulse\"}",
+    "- transform: {\"kind\":\"transform\",\"target\":\"ExactStructureName\",\"input\":\"ExactMaterialName\",\"output\":\"ExactMaterialName\"}",
+    "SLIDERS (1 to 2 topic-relevant variables): each has label, min, max, default, unit, metricLabel, metricUnit.",
+    "IMAGE PROMPT: Write `imagePrompt` in concise English (2–3 sentences) describing ONE 3D CGI medical cutaway illustration matching the exact structure coordinates on a deep dark navy background (#07111e), glossy realistic tissues, clear hollow lumens, and ZERO text, labels, arrows, or floating particles.",
     isEn
       ? "LANGUAGE: Write title, subtitle, explanation, structure names/roles, material names/roles, sequence titles/observations/process, slider labels, and concepts in clear academic ENGLISH."
       : "언어: imagePrompt만 영어로 작성하고, title, subtitle, explanation, structures, materials, sequence, sliders, concepts의 모든 화면 표시 텍스트는 자연스러운 한국어로 작성하세요."
@@ -301,7 +320,7 @@ function buildBlueprintPrompts(topic, studyLevel, language, context) {
     "Language: " + (isEn ? "English" : "Korean"),
     "Topic: " + topic,
     context ? "Reference context (facts only):\n" + context : "",
-    'Return ONE JSON object strictly following this schema:\n{"title":"","subtitle":"","explanation":"","imagePrompt":"","sliders":[{"label":"","min":20,"max":180,"default":100,"unit":"%","metricLabel":"","metricUnit":""}],"materials":[{"name":"","type":"droplet","color":"#5ef2c0","role":""}],"structures":[{"name":"","role":"","x":28,"y":36,"radius":14}],"sequence":[{"title":"","observation":"","from":"","to":"","process":"","materials":[""],"structures":[""],"motion":[{"kind":"flow","from":"","to":"","via":[{"x":45,"y":42}],"materials":[""]},{"kind":"deform","target":"","change":"pulse"}]}],"concepts":[{"name":"","meaning":""}]}'
+    'Return ONE valid JSON object matching this schema:\n{"title":"","subtitle":"","explanation":"","imagePrompt":"","sliders":[{"label":"","min":20,"max":180,"default":100,"unit":"%","metricLabel":"","metricUnit":""}],"materials":[{"name":"","type":"droplet","color":"#5ef2c0","role":""}],"structures":[{"name":"","role":"","x":28,"y":36,"radius":14}],"sequence":[{"title":"","observation":"","from":"","to":"","process":"","materials":[""],"structures":[""],"motion":[{"kind":"flow","from":"","to":"","via":[{"x":45,"y":42}],"materials":[""]},{"kind":"deform","target":"","change":"pulse"}]}],"concepts":[{"name":"","meaning":""}]}'
   ].filter(Boolean).join("\n\n");
 
   return { systemPrompt, userPrompt };
@@ -311,7 +330,7 @@ async function callAstraJson(apiKey, model, systemPrompt, userPrompt, deadline, 
   const headers = { Authorization: "Bearer " + apiKey, "Content-Type": "application/json" };
   const remainingMs = () => {
     const left = deadline - Date.now();
-    if (left < 2000) { const e = new Error("timeout"); e.name = "AbortError"; throw e; }
+    if (left < 3000) { const e = new Error("timeout"); e.name = "AbortError"; throw e; }
     return left;
   };
 
@@ -319,7 +338,7 @@ async function callAstraJson(apiKey, model, systemPrompt, userPrompt, deadline, 
     const payload = {
       model,
       stream,
-      max_completion_tokens: 2800,
+      max_completion_tokens: ASTRA_BLUEPRINT_MAX_TOKENS,
       messages: [
         { role: "system", content: systemPrompt },
         { role: "user", content: userPrompt },
@@ -343,9 +362,11 @@ async function callAstraJson(apiKey, model, systemPrompt, userPrompt, deadline, 
         throw err;
       }
       if (!stream) {
-        const text = extractOpenAiText(await res.json());
+        const json = await res.json();
+        const text = extractOpenAiText(json);
+        const finishReason = json?.choices?.[0]?.finish_reason || "";
         if (text) onProgress?.(text.length);
-        return text;
+        return { text, finishReason };
       }
       return await readSseText(res.body, onProgress);
     } finally {
@@ -357,7 +378,7 @@ async function callAstraJson(apiKey, model, systemPrompt, userPrompt, deadline, 
     const payload = {
       model,
       stream,
-      max_output_tokens: 2800,
+      max_output_tokens: ASTRA_BLUEPRINT_MAX_TOKENS,
       instructions: systemPrompt,
       input: userPrompt,
     };
@@ -377,9 +398,11 @@ async function callAstraJson(apiKey, model, systemPrompt, userPrompt, deadline, 
         throw err;
       }
       if (!stream) {
-        const text = extractOpenAiText(await res.json());
+        const json = await res.json();
+        const text = extractOpenAiText(json);
+        const finishReason = json?.incomplete_details?.reason || json?.status || "";
         if (text) onProgress?.(text.length);
-        return text;
+        return { text, finishReason };
       }
       return await readSseText(res.body, onProgress);
     } finally {
@@ -387,17 +410,29 @@ async function callAstraJson(apiKey, model, systemPrompt, userPrompt, deadline, 
     }
   };
 
+  let result;
   try {
-    return await runChat({ stream: true, reasoningEffort: "low", jsonMode: true });
+    result = await runChat({ stream: true, reasoningEffort: "low", jsonMode: true });
+    if (!result.text.trim() && deadline - Date.now() > 8000) {
+      result = await runChat({ stream: false, reasoningEffort: "low", jsonMode: true });
+    }
+    return result;
   } catch (err) {
     const msg = String(err?.message || "");
     if (err.status === 404 || (err.status === 400 && /responses|not a chat model/i.test(msg))) {
       try {
-        return await runResponses({ stream: true, effort: "low" });
+        result = await runResponses({ stream: true, effort: "low" });
+        if (!result.text.trim() && deadline - Date.now() > 8000) {
+          result = await runResponses({ stream: false, effort: "low" });
+        }
+        return result;
       } catch (rErr) {
         const rMsg = String(rErr?.message || "");
         if (rErr.status === 400 && /stream|verif|reasoning|effort/i.test(rMsg)) {
-          return await runResponses({ stream: !/stream|verif/i.test(rMsg), effort: /reasoning|effort/i.test(rMsg) ? "" : "low" });
+          return await runResponses({
+            stream: !/stream|verif/i.test(rMsg),
+            effort: /reasoning|effort/i.test(rMsg) ? "" : "low",
+          });
         }
         throw rErr;
       }
@@ -415,12 +450,27 @@ async function callAstraJson(apiKey, model, systemPrompt, userPrompt, deadline, 
 
 function parseLooseJson(text) {
   if (!text) return null;
-  const trimmed = String(text).trim().replace(/^```(?:json)?\s*([\s\S]*?)\s*```$/i, "$1");
-  try { return JSON.parse(trimmed); } catch {}
-  const s = trimmed.indexOf("{");
-  const e = trimmed.lastIndexOf("}");
+  let cleaned = String(text).replace(/^\uFEFF/, "").trim();
+  const fence = cleaned.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  if (fence && fence[1]) cleaned = fence[1].trim();
+
+  const tryParse = (candidate) => {
+    try { return JSON.parse(candidate); } catch {}
+    try {
+      const noTrailingComma = candidate.replace(/,\s*([}\]])/g, "$1");
+      return JSON.parse(noTrailingComma);
+    } catch {}
+    return null;
+  };
+
+  const direct = tryParse(cleaned);
+  if (direct && typeof direct === "object") return direct;
+
+  const s = cleaned.indexOf("{");
+  const e = cleaned.lastIndexOf("}");
   if (s !== -1 && e > s) {
-    try { return JSON.parse(trimmed.slice(s, e + 1)); } catch {}
+    const sliced = tryParse(cleaned.slice(s, e + 1));
+    if (sliced && typeof sliced === "object") return sliced;
   }
   return null;
 }
@@ -432,30 +482,55 @@ function normalizeHybridBlueprint(raw, topic, studyLevel, language) {
   const validTypes = new Set(["rbc", "droplet", "gas", "large", "ion"]);
   const validChanges = new Set(["contract", "expand", "open", "close", "pulse"]);
 
-  const title = simulationField(raw.title, 72) || topic.slice(0, 60);
-  const subtitle = simulationField(raw.subtitle, 60) || (isEn ? "Human Physiology · 3D Cutaway" : "인체 생리학 · 3D 단면");
-  const explanation = simulationField(raw.explanation, 240);
-  if (!explanation) return null;
+  const title = simulationField(raw.title || raw.name, 72) || topic.slice(0, 60);
+  const subtitle = simulationField(raw.subtitle || raw.system, 60) || (isEn ? "Human Physiology · 3D Cutaway" : "인체 생리학 · 3D 단면");
+  const explanation =
+    simulationField(raw.explanation || raw.summary || raw.mechanism || raw.description, 260) ||
+    (isEn ? `Interactive physiological mechanism of ${title}.` : `${title}에서 일어나는 주요 생리학적 작용 과정입니다.`);
+
+  const rawStructures = Array.isArray(raw.structures)
+    ? raw.structures
+    : (Array.isArray(raw.organs) ? raw.organs : (Array.isArray(raw.parts) ? raw.parts : []));
+  const rawSequence = Array.isArray(raw.sequence)
+    ? raw.sequence
+    : (Array.isArray(raw.steps) ? raw.steps : (Array.isArray(raw.stages) ? raw.stages : []));
+  const rawMaterials = Array.isArray(raw.materials)
+    ? raw.materials
+    : (Array.isArray(raw.substances) ? raw.substances : []);
 
   const fallbackPos = [[24, 30], [74, 30], [50, 52], [26, 68], [74, 68], [50, 22]];
   const structures = [];
   const structSeen = new Set();
-  for (const item of Array.isArray(raw.structures) ? raw.structures.slice(0, 7) : []) {
-    const name = simulationField(item?.name, 28);
+  for (const item of rawStructures.slice(0, 7)) {
+    const name = simulationField(typeof item === "string" ? item : (item?.name || item?.label), 28);
     if (!name || structSeen.has(name)) continue;
     structSeen.add(name);
     const fb = fallbackPos[structures.length % fallbackPos.length];
     const x = Number.isFinite(Number(item?.x)) ? Math.max(12, Math.min(88, Number(item.x))) : fb[0];
     const y = Number.isFinite(Number(item?.y)) ? Math.max(12, Math.min(82, Number(item.y))) : fb[1];
     const radius = Number.isFinite(Number(item?.radius)) ? Math.max(8, Math.min(24, Number(item.radius))) : 14;
-    structures.push({ name, role: simulationField(item?.role, 120) || name, x, y, radius });
+    structures.push({ name, role: simulationField(item?.role || item?.description, 120) || name, x, y, radius });
+  }
+
+  // 구조 배열이 부족하면 sequence의 from/to/structures에서 자동 보완
+  if (structures.length < 2) {
+    for (const item of rawSequence) {
+      const candidates = [item?.from, item?.to, ...(Array.isArray(item?.structures) ? item.structures : [])];
+      for (const c of candidates) {
+        const name = simulationField(c, 28);
+        if (!name || structSeen.has(name) || structures.length >= 6) continue;
+        structSeen.add(name);
+        const fb = fallbackPos[structures.length % fallbackPos.length];
+        structures.push({ name, role: name, x: fb[0], y: fb[1], radius: 14 });
+      }
+    }
   }
   if (structures.length < 2) return null;
 
   const materials = [];
   const matSeen = new Set();
-  for (const item of Array.isArray(raw.materials) ? raw.materials.slice(0, 4) : []) {
-    const name = simulationField(item?.name, 28);
+  for (const item of rawMaterials.slice(0, 4)) {
+    const name = simulationField(typeof item === "string" ? item : (item?.name || item?.label), 28);
     if (!name || matSeen.has(name)) continue;
     matSeen.add(name);
     const rawColor = typeof item?.color === "string" && /^#[0-9a-fA-F]{6}$/.test(item.color.trim())
@@ -464,7 +539,7 @@ function normalizeHybridBlueprint(raw, topic, studyLevel, language) {
     if (/적혈구|혈구|red blood|rbc/i.test(name)) type = "rbc";
     else if (/단백질|알부민|protein|albumin/i.test(name)) type = "large";
     else if (/산소|이산화|o2|co2|oxygen|carbon/i.test(name)) type = "gas";
-    materials.push({ name, type, color: rawColor, role: simulationField(item?.role, 110) || name });
+    materials.push({ name, type, color: rawColor, role: simulationField(item?.role || item?.description, 110) || name });
   }
   if (!materials.length) {
     materials.push({ name: isEn ? "Tracked Substance" : "이동 물질", type: "droplet", color: palette[0], role: "" });
@@ -474,22 +549,32 @@ function normalizeHybridBlueprint(raw, topic, studyLevel, language) {
   const matNames = new Set(materials.map((m) => m.name));
   const findStruct = (name) => {
     const clean = simulationField(name, 28);
+    if (!clean) return null;
     if (structMap.has(clean)) return structMap.get(clean);
     for (const s of structures) {
-      if (clean && (s.name.includes(clean) || clean.includes(s.name))) return s;
+      if (s.name.includes(clean) || clean.includes(s.name)) return s;
     }
     return null;
   };
+  const findMat = (name) => {
+    const clean = simulationField(name, 28);
+    if (!clean) return "";
+    if (matNames.has(clean)) return clean;
+    for (const m of materials) {
+      if (m.name.includes(clean) || clean.includes(m.name)) return m.name;
+    }
+    return "";
+  };
 
   const sequence = [];
-  for (const item of Array.isArray(raw.sequence) ? raw.sequence.slice(0, 4) : []) {
-    const stTitle = simulationField(item?.title, 48);
-    const obs = simulationField(item?.observation, 170);
-    if (!stTitle || !obs) continue;
+  for (const item of rawSequence.slice(0, 4)) {
+    const stTitle = simulationField(item?.title || item?.name, 48);
+    const obs = simulationField(item?.observation || item?.description || item?.caption || item?.detail, 180);
+    if (!stTitle && !obs) continue;
     const fromS = findStruct(item?.from);
     const toS = findStruct(item?.to);
     const seqMats = (Array.isArray(item?.materials) ? item.materials : [])
-      .map((m) => simulationField(m, 28)).filter((m) => matNames.has(m));
+      .map(findMat).filter(Boolean);
     const seqStructs = (Array.isArray(item?.structures) ? item.structures : [])
       .map((s) => findStruct(s)?.name).filter(Boolean);
 
@@ -503,30 +588,34 @@ function normalizeHybridBlueprint(raw, topic, studyLevel, language) {
           .map((p) => (Number.isFinite(Number(p?.x)) && Number.isFinite(Number(p?.y))
             ? { x: Math.max(8, Math.min(92, Number(p.x))), y: Math.max(8, Math.min(86, Number(p.y))) } : null))
           .filter(Boolean);
-        const amats = (Array.isArray(act.materials) ? act.materials : [])
-          .map((m) => simulationField(m, 28)).filter((m) => matNames.has(m));
-        motion.push({ kind: "flow", from: a.name, to: b.name, points: [a, ...via, b], materials: amats.length ? amats : (seqMats.length ? seqMats : [materials[0].name]) });
+        const amats = (Array.isArray(act.materials) ? act.materials : []).map(findMat).filter(Boolean);
+        motion.push({
+          kind: "flow", from: a.name, to: b.name, points: [a, ...via, b],
+          materials: amats.length ? amats : (seqMats.length ? seqMats : [materials[0].name]),
+        });
       } else if (act?.kind === "deform" && validChanges.has(act.change)) {
         const t = findStruct(act.target);
         if (t) motion.push({ kind: "deform", target: t.name, change: act.change });
       } else if (act?.kind === "transform") {
         const t = findStruct(act.target);
-        const inp = simulationField(act.input, 28);
-        const out = simulationField(act.output, 28);
-        if (t && matNames.has(inp) && matNames.has(out)) {
-          motion.push({ kind: "transform", target: t.name, input: inp, output: out });
-        }
+        const inp = findMat(act.input);
+        const out = findMat(act.output);
+        if (t && inp && out) motion.push({ kind: "transform", target: t.name, input: inp, output: out });
       }
     }
 
     if (!motion.some((m) => m.kind === "flow") && fromS && toS && fromS !== toS) {
       const mx = Math.max(10, Math.min(90, (fromS.x + toS.x) / 2 + (toS.y - fromS.y) * 0.14));
       const my = Math.max(10, Math.min(84, (fromS.y + toS.y) / 2 - (toS.x - fromS.x) * 0.14));
-      motion.push({ kind: "flow", from: fromS.name, to: toS.name, points: [fromS, { x: mx, y: my }, toS], materials: seqMats.length ? seqMats : [materials[0].name] });
+      motion.push({
+        kind: "flow", from: fromS.name, to: toS.name,
+        points: [fromS, { x: mx, y: my }, toS],
+        materials: seqMats.length ? seqMats : [materials[0].name],
+      });
     }
     sequence.push({
-      title: stTitle,
-      observation: obs,
+      title: stTitle || (isEn ? `Step ${sequence.length + 1}` : `단계 ${sequence.length + 1}`),
+      observation: obs || stTitle,
       from: fromS ? fromS.name : "",
       to: toS ? toS.name : "",
       process: simulationField(item?.process, 64),
@@ -539,7 +628,7 @@ function normalizeHybridBlueprint(raw, topic, studyLevel, language) {
 
   const sliders = [];
   for (const sl of Array.isArray(raw.sliders) ? raw.sliders.slice(0, 2) : []) {
-    const label = simulationField(sl?.label, 36);
+    const label = simulationField(sl?.label || sl?.name, 36);
     if (!label) continue;
     const min = Number.isFinite(Number(sl?.min)) ? Number(sl.min) : 20;
     const max = Number.isFinite(Number(sl?.max)) && Number(sl.max) > min ? Number(sl.max) : 180;
@@ -561,14 +650,14 @@ function normalizeHybridBlueprint(raw, topic, studyLevel, language) {
 
   const concepts = [];
   for (const c of Array.isArray(raw.concepts) ? raw.concepts.slice(0, 3) : []) {
-    const name = simulationField(c?.name, 44);
-    const meaning = simulationField(c?.meaning, 130);
+    const name = simulationField(c?.name || c?.term, 44);
+    const meaning = simulationField(c?.meaning || c?.definition, 130);
     if (name && meaning) concepts.push({ name, meaning });
   }
 
   return {
     title, subtitle, explanation,
-    imagePrompt: simulationField(raw.imagePrompt, 900),
+    imagePrompt: simulationField(raw.imagePrompt || raw.framing, 900),
     sliders, materials, structures, sequence, concepts,
   };
 }
@@ -1089,6 +1178,7 @@ async function readSseText(body, onProgress) {
   const decoder = new TextDecoder("utf-8");
   let buffer = "";
   let fullText = "";
+  let finishReason = "";
 
   while (true) {
     const { done, value } = await reader.read();
@@ -1105,9 +1195,17 @@ async function readSseText(body, onProgress) {
       let chunk;
       try { chunk = JSON.parse(dataStr); } catch { continue; }
 
+      if (chunk?.choices?.[0]?.finish_reason) {
+        finishReason = chunk.choices[0].finish_reason;
+      } else if (chunk?.response?.incomplete_details?.reason) {
+        finishReason = chunk.response.incomplete_details.reason;
+      }
+
       let piece = "";
       if (chunk?.type === "response.output_text.delta" && typeof chunk.delta === "string") {
         piece = chunk.delta;
+      } else if (chunk?.type === "response.output_text.done" && !fullText && typeof chunk.text === "string") {
+        piece = chunk.text;
       } else if (chunk?.type === "response.completed" && !fullText && chunk.response) {
         piece = extractOpenAiText(chunk.response);
       } else {
@@ -1121,7 +1219,7 @@ async function readSseText(body, onProgress) {
       }
     }
   }
-  return fullText;
+  return { text: fullText, finishReason };
 }
 
 function extractOpenAiText(data) {
@@ -1160,7 +1258,7 @@ function formatOpenAiErrorMessage(err, model, language) {
       ? `${model} exceeded the 90s limit. Please click Regenerate to try again.`
       : `${model} 생성이 90초 제한을 초과했습니다. 다시 생성 버튼을 눌러 재시도해 주세요.`;
   }
-  return isEn ? `Simulation error (${model}): ${msg.slice(0, 150)}` : `시뮬레이션 오류 (${model}): ${msg.slice(0, 150)}`;
+  return isEn ? `Simulation error (${model}): ${msg.slice(0, 180)}` : `시뮬레이션 오류 (${model}): ${msg.slice(0, 180)}`;
 }
 
 async function generateSimulation(request, response) {
@@ -1514,7 +1612,7 @@ server.on("error", (error) => {
 
 server.listen(PORT, "0.0.0.0", () => {
   console.log("=========================================================");
-  console.log("  Hybrid 3D + 60fps (GPT-6.3 Astra + GPT-Image-2.6)");
+  console.log("  Hybrid 3D + 60fps v2 (GPT-6.3 Astra + GPT-Image-2.6)");
   console.log(`  브라우저 접속 주소: http://127.0.0.1:${PORT}`);
   console.log("=========================================================");
 });
