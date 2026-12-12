@@ -52,6 +52,14 @@ const server = http.createServer(async (request, response) => {
     return serveIndex(response);
   }
 
+  if (request.method === "GET" && request.url === "/lang-toggle.js") {
+    return fs.readFile(path.join(ROOT, "lang-toggle.js"), (err, content) => {
+      if (err) return sendJson(response, 404, { error: "Not found" });
+      response.writeHead(200, { "Content-Type": "application/javascript; charset=utf-8" });
+      response.end(content);
+    });
+  }
+
   if (request.method === "GET" && request.url === "/favicon.ico") {
     response.writeHead(204);
     return response.end();
@@ -104,6 +112,7 @@ async function checkAnythingLlm(response) {
     return sendJson(response, 503, { connected: false, defaultChatMode: DEFAULT_CHAT_MODE, error: "AnythingLLM 서버(Docker :3001)에 연결할 수 없습니다." });
   }
 }
+
 async function chat(request, response) {
   const missing = missingSettings();
   if (missing.length) {
@@ -118,6 +127,7 @@ async function chat(request, response) {
     let message = typeof body.message === "string" ? body.message.trim() : "";
     const requestedMode = "automatic";
     const studyLevel = normalizeStudyLevel(body.studyLevel);
+    const language = body.language === "en" ? "en" : "ko";
     const sessionId =
       typeof body.sessionId === "string" && body.sessionId.trim()
         ? body.sessionId.trim().slice(0, 128)
@@ -132,7 +142,7 @@ async function chat(request, response) {
     }
 
     const payload = {
-      message: addStudyLevelGuidance(prepareChatMessage(message), studyLevel),
+      message: addStudyLevelGuidance(prepareChatMessage(message), studyLevel, language),
       mode: requestedMode,
       sessionId,
     };
@@ -412,7 +422,6 @@ function matchesLearningTopic(plan, topic, context) {
       [...heading, ...structures].some(system => !requested.includes(system) && !referenced.includes(system))) return false;
   if (!evidence.includes("renal")) return true;
 
-  // Reject reversed transfers when the plan states both anatomical compartments.
   for (const moment of plan.sequence) {
     const action = moment.process || moment.title;
     const blood = /혈액|모세혈관|혈관|사구체/;
@@ -590,7 +599,23 @@ function normalizeStudyLevel(raw) {
   return ["middle", "middle-school", "junior"].includes(level) ? "middle" : "high";
 }
 
-function addStudyLevelGuidance(message, level) {
+function addStudyLevelGuidance(message, level, language = "ko") {
+  if (language === "en") {
+    const enInstruction =
+      level === "middle"
+        ? "Answer in clear, natural English at a middle school science level. Focus on intuitive cause-and-effect and avoid advanced high-school terms like ATP, ADH, membrane potential, or negative feedback."
+        : "Answer in clear, academic English at a high school biology level. Cover core concepts, physiological mechanisms, and integrated organ system reasoning.";
+    return [
+      `[RESPONSE LANGUAGE: ENGLISH | Grade Level: ${level}]`,
+      enInstruction,
+      "Use the retrieved Korean RAG documents in AnythingLLM as your primary scientific source and translate concepts accurately into standard English biology terminology.",
+      "Keep the [VISUAL: ...] and [SIM_TOPIC: ...] control tags at the very end in their exact required format.",
+      "",
+      "Student Question:",
+      message,
+    ].join("\n");
+  }
+
   const instruction =
     level === "middle"
       ? "중학교 과학 수준으로 답하세요. 2022 개정 중학교 과학의 동물과 에너지·자극과 반응 범위에서 쉬운 인과관계로 설명하고 ATP, ADH, 막전위, 음성 피드백 등 고등 전문 용어는 쓰지 마세요."
@@ -1193,14 +1218,18 @@ function readJson(request) {
 }
 
 function serveIndex(response) {
-  fs.readFile(path.join(ROOT, "index.html"), (error, content) => {
+  fs.readFile(path.join(ROOT, "index.html"), "utf8", (error, content) => {
     if (error) {
       return sendJson(response, 500, {
         error: "index.html을 읽을 수 없습니다.",
       });
     }
+    const injected = content.replace(
+      "</body>",
+      '<script src="/lang-toggle.js"></script>\n</body>',
+    );
     response.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-    response.end(content);
+    response.end(injected);
   });
 }
 
