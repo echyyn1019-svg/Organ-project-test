@@ -3,6 +3,7 @@
   "use strict";
 
   const EXACT_MAP = {
+    "혈관 이름은 혈액의 색이 아니라 심장에서 나가거나 심장으로 들어오는 방향을 기준으로 붙습니다.": "Blood vessels are named based on flow direction toward or away from the heart, not blood color.",
     "양분 이동": "Nutrient Transport",
  "산소": "Oxygen",
  "이산화 탄소": "Carbon Dioxide",
