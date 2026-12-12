@@ -1,16 +1,14 @@
-// lang-toggle.js - 한/영 전환 + 60fps 3D 다크 단면 발광 입자 시뮬레이션 엔진 + 코드 팝업 자동 통과
+// lang-toggle.js - 한/영 전환 + 타이밍 충돌 해결 + 60fps 3D 장기 실시간 수축/흐름 엔진 + 코드 팝업 자동 통과
 (function () {
   "use strict";
 
   const EXACT_MAP = {
-    // 헤더 및 상태 배지
     "인체 4대 기관계 AI 학습 · 시뮬레이터": "Human Organ Systems AI Tutor · Simulator",
     "소화계·순환계·호흡계·배설계의 구조와 통합적 작용": "Structure & Integrated Functions of Digestive, Circulatory, Respiratory & Excretory Systems",
     "AnythingLLM 모델": "AnythingLLM Model",
     "AnythingLLM 연결됨": "AnythingLLM Connected",
     "연결 상태 확인 중…": "Checking connection…",
 
-    // 좌측 패널 탭 및 서브 배지
     "🫀 인체 탐색": "🫀 Body Explorer",
     "⚙️ 통합 시뮬레이터": "⚙️ Integrated Simulator",
     "✨ AI 시뮬레이션": "✨ AI Simulation",
@@ -18,7 +16,6 @@
     "내장 상호작용 시뮬레이터": "Built-in Interactive Simulator",
     "기관계 작용과 관찰": "Organ System Mechanisms",
 
-    // 인체 탐색 필터 및 배너
     "전체 보기": "All Systems",
     "소화계": "Digestive",
     "순환계": "Circulatory",
@@ -32,7 +29,6 @@
     "일시정지": "Pause",
     "재생": "Play",
 
-    // SVG 도해 라벨 및 기관 칩/제목
     "입·식도": "Mouth",
     "입과 식도": "Mouth & Esophagus",
     "폐": "Lungs",
@@ -50,7 +46,6 @@
     "소장 (융털)": "Small Intestine (Villi)",
     "방광": "Bladder",
 
-    // 기관 확대 관찰 Canvas 내부 라벨 및 캡션
     "위벽의 수축": "Stomach Wall Contraction",
     "위벽의 근육이 물결처럼 수축하면서 음식물을 위액과 섞습니다. 내용물은 걸쭉해진 뒤 조금씩 십이지장으로 이동합니다.": "Muscular waves in the stomach wall contract to mix food with gastric juice. The thickened chyme then moves gradually into the duodenum.",
     "융털 속 모세혈관": "Villus Capillaries",
@@ -139,7 +134,6 @@
     "요소 합성": "Urea Synthesis",
     "암모니아": "Ammonia",
 
-    // 기관 상세 카드 제목 및 버튼
     "📌 구조와 핵심 기능 (고등학교 생명과학)": "📌 Structure & Key Functions (High School Biology)",
     "📌 구조와 핵심 기능 (중학교 과학)": "📌 Structure & Key Functions (Middle School Science)",
     "🔗 다른 기관계와의 상호작용": "🔗 Interactions with Other Systems",
@@ -148,7 +142,6 @@
     "⚙️ 내장 시뮬레이션": "⚙️ Built-in Sim",
     "✨ AI 맞춤 시뮬레이션": "✨ AI Custom Sim",
 
-    // 기관 설명 (고등학교 생명과학)
     "입: 저작 운동(기계적 소화)으로 음식물 표면적을 넓히고, 침샘의 아밀레이스가 녹말을 엿당으로 분해합니다.": "Mouth: Mechanical chewing increases food surface area, while salivary amylase breaks starch into maltose.",
     "식도: 꿈틀(연동) 운동으로 음식물 덩어리를 위까지 이동시킵니다.": "Esophagus: Peristaltic contractions push the food bolus down into the stomach.",
     "탄수화물의 초기 분해를 시작해 이후 소장에서 포도당으로 최종 흡수되어 순환계로 들어갈 준비를 합니다.": "Begins carbohydrate breakdown so glucose can later be absorbed in the small intestine and enter the circulatory system.",
@@ -197,7 +190,6 @@
     "콩팥에서 최종 농축·생성된 오줌을 보관했다가 배출함으로써 배설계의 최종 단계를 마무리합니다.": "Completes the final stage of the excretory system by storing and releasing concentrated urine.",
     "오줌의 성분 조절(재흡수·분비)은 콩팥의 세뇨관과 집합관에서 끝나며, 방광은 저장과 배출을 담당합니다.": "Urine composition is finalized in the kidney tubules and collecting ducts; the bladder only stores and releases urine.",
 
-    // 기관 설명 (중학교 과학)
     "이와 혀가 음식물을 잘게 부수고 섞습니다. 침은 녹말의 소화를 시작합니다.": "Teeth and tongue break down and mix food; saliva begins starch digestion.",
     "식도는 음식물을 위로 보내는 관이며, 벽의 꿈틀 운동(연동 운동)으로 음식물이 이동합니다.": "The esophagus is a tube that moves food to the stomach through peristaltic waves.",
     "음식물이 잘게 부서지고 소화되면 소장에서 양분이 흡수되어 혈액을 통해 온몸으로 이동합니다.": "Once broken down and digested, nutrients are absorbed in the small intestine and carried by blood.",
@@ -242,7 +234,6 @@
     "콩팥이 혈액 속 노폐물과 필요 이상의 물질을 걸러 오줌을 만들고, 방광은 오줌이 나가기 전까지 저장합니다.": "Kidneys filter blood to make urine, and the bladder holds it until release.",
     "방광은 오줌을 저장하는 곳이며, 오줌의 성분을 걸러 만드는 곳은 콩팥입니다.": "The bladder stores urine; the kidneys are where blood is filtered to make urine.",
 
-    // 통합 시뮬레이터 탭
     "① 4대 기관계 통합 작용": "① 4 Organ Systems Integration",
     "② 폐포·조직 기체 교환": "② Alveolar & Tissue Gas Exchange",
     "② 폐와 세포 사이 기체 이동": "② Gas Exchange: Lungs & Cells",
@@ -254,7 +245,6 @@
     "중학교 과학 개념 모형입니다. 변인을 바꾸며 기관계 사이의 물질 이동을 관찰하세요. 수치는 실제 측정값이 아닌 모형 지수입니다.": "Middle school conceptual model. Adjust variables to observe material flow across organ systems. Values are model indices, not real measurements.",
     "고등학교 생명과학 개념 모형입니다. 변인을 바꾸며 기관계 통합과 생리 조절의 경향을 관찰하세요. 수치는 실제 측정값이 아닌 모형 지수입니다.": "High school biology conceptual model. Adjust variables to observe organ system integration and regulation trends. Values are model indices, not real measurements.",
 
-    // 시뮬레이터 텔레메트리 및 슬라이더
     "심박수 (순환계)": "Heart Rate (Circulatory)",
     "호흡수 (호흡계)": "Resp. Rate (Respiratory)",
     "세포호흡 ATP 모형 지수": "Cellular Resp. ATP Index",
@@ -289,7 +279,6 @@
     "💧 항이뇨호르몬(ADH) 분비량": "💧 ADH Secretion Level",
     "💧 몸의 물 보존 조절": "💧 Body Water Conservation",
 
-    // Canvas 시뮬레이터 내부 텍스트·단계 탭·범례
     "지금 보는 과정": "Current Process",
     "온몸을 잇는 네 기관계": "Four Integrated Organ Systems",
     "폐포와 조직의 기체 교환": "Alveolar & Tissue Gas Exchange",
@@ -400,7 +389,6 @@
     "필요한 물질을 되돌려 보내기": "Reabsorbing Needed Substances",
     "오줌의 양 조절": "Adjusting Urine Volume",
 
-    // AI 시뮬레이션 탭, 대기 상태, 오류 및 다이얼로그
     "시뮬레이션 만들기": "Create Simulation",
     "관찰할 기관과 움직임을 입력하세요.": "Enter the organ and physiological motion to observe.",
     "🔄 다시 생성": "🔄 Regenerate",
@@ -425,7 +413,6 @@
     "취소": "Cancel",
     "생성 시작": "Start Generation",
 
-    // 우측 AI 튜터 채팅 패널
     "AI 기관계 튜터": "AI Organ Systems Tutor",
     "학습 수준": "Grade Level",
     "중학교 과학": "Middle School Science",
@@ -582,7 +569,7 @@
       .replace(/&/g, "\\u0026");
   }
 
-  // 60fps 3D 다크 단면 + 발광 입자·방향 화살표·수축/변환 시뮬레이션 HTML 생성기
+  // 60fps 3D 장기 실시간 수축/파동 변형 + 입체 생물학 입자 엔진
   function buildSmoothSimHtml(plan, result, lang) {
     const isEn = lang === "en";
     const ui = isEn
@@ -595,12 +582,10 @@
           pause: "Pause",
           play: "Play",
           speed: "Speed",
-          substances: "Tracked Substances",
           organs: "Organs & Structures",
           concepts: "Key Concepts",
           stepPrefix: "Step",
-          allDesc: "Viewing all pathways continuously at 60fps. Click any step below to focus.",
-          badge: "60fps Interactive 3D Mechanism"
+          badge: "60fps Live 3D Mechanism"
         }
       : {
           mech: "작용 원리",
@@ -611,11 +596,9 @@
           pause: "일시정지",
           play: "재생",
           speed: "속도",
-          substances: "추적 물질",
           organs: "기관 · 구조",
           concepts: "핵심 개념",
           stepPrefix: "단계",
-          allDesc: "전체 물질 이동과 기관 반응을 60fps로 동시에 관찰 중입니다. 아래 단계를 누르면 해당 과정만 집중 강조됩니다.",
           badge: "60fps 실시간 3D 메커니즘"
         };
 
@@ -639,7 +622,7 @@
       "<title>" + String(payload.title).replace(/</g, "&lt;") + "</title>",
       "<style>",
       "*{box-sizing:border-box}html,body{margin:0;height:100%;background:#07111e;color:#e6f0fa;font-family:'Pretendard','Malgun Gothic','Apple SD Gothic Neo',sans-serif}",
-      ".wrap{min-height:100%;padding:14px;display:grid;grid-template-columns:minmax(300px,1.12fr) minmax(260px,0.88fr);gap:14px;align-items:start}",
+      ".wrap{min-height:100%;padding:14px;display:grid;grid-template-columns:minmax(300px,1.14fr) minmax(260px,0.86fr);gap:14px;align-items:start}",
       "@media(max-width:760px){.wrap{grid-template-columns:1fr}}",
       ".stage-card{background:#0b182a;border:1px solid #1e334d;border-radius:16px;overflow:hidden;box-shadow:0 14px 36px rgb(0 0 0 / 45%)}",
       ".stage-top{padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid #1b2f48;background:#0d1c30}",
@@ -648,7 +631,7 @@
       ".canvas-box{position:relative;width:100%;aspect-ratio:1/1;background:#081321;overflow:hidden}",
       "canvas{display:block;width:100%;height:100%}",
       ".legend-float{position:absolute;left:10px;right:10px;bottom:10px;display:flex;flex-wrap:wrap;justify-content:center;gap:6px;pointer-events:none}",
-      ".leg-item{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:rgb(8 19 33 / 84%);border:1px solid rgb(148 163 184 / 28%);font-size:11.5px;font-weight:700;color:#f1f5f9;backdrop-filter:blur(6px)}",
+      ".leg-item{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:rgb(8 19 33 / 86%);border:1px solid rgb(148 163 184 / 28%);font-size:11.5px;font-weight:700;color:#f1f5f9;backdrop-filter:blur(6px)}",
       ".leg-dot{width:9px;height:9px;border-radius:50%;box-shadow:0 0 8px currentColor}",
       ".controls{padding:10px 12px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid #1b2f48;background:#0d1c30}",
       ".btn-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}",
@@ -703,12 +686,17 @@
       "  const ui = DATA.ui;",
       "  const canvas = document.getElementById('simCanvas');",
       "  const ctx = canvas.getContext('2d');",
-      "  const S = 900;",
+      "  const S = 900, B = 512, STRIPS = 48;",
+      "  const srcBuf = document.createElement('canvas'); srcBuf.width = B; srcBuf.height = B;",
+      "  const srcCtx = srcBuf.getContext('2d');",
+      "  const tmpBuf = document.createElement('canvas'); tmpBuf.width = B; tmpBuf.height = B;",
+      "  const tmpCtx = tmpBuf.getContext('2d');",
       "  const DEFAULT_COLORS = ['#5ef2c0','#ffd15c','#c9a8ff','#5ccbff'];",
       "  const matColor = new Map();",
       "  (DATA.materials || []).forEach((m, i) => matColor.set(m.name, m.color || DEFAULT_COLORS[i % DEFAULT_COLORS.length]));",
       "  const structMap = new Map();",
       "  (DATA.structures || []).forEach(st => structMap.set(st.name, st));",
+      "  function esc(v){ return String(v || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }",
       "  document.getElementById('simTitle').textContent = DATA.title;",
       "  document.getElementById('liveBadge').textContent = ui.badge;",
       "  document.getElementById('mechTitle').textContent = ui.mech;",
@@ -725,30 +713,24 @@
       "  const stepsWrap = document.getElementById('stepsWrap');",
       "  const conceptsWrap = document.getElementById('conceptsWrap');",
       "  const organsWrap = document.getElementById('organsWrap');",
-      "  let mode = 'all';",
-      "  let focusStep = -1;",
-      "  let playing = true;",
-      "  let showLabels = true;",
-      "  let speed = 1;",
-      "  let simTime = 0;",
-      "  let lastTs = performance.now();",
+      "  let mode = 'all', focusStep = -1, playing = true, showLabels = true, speed = 1, simTime = 0, lastTs = performance.now();",
       "  (DATA.materials || []).forEach((m, i) => {",
       "    const c = matColor.get(m.name) || DEFAULT_COLORS[i % DEFAULT_COLORS.length];",
       "    const el = document.createElement('span');",
       "    el.className = 'leg-item';",
-      "    el.innerHTML = '<i class=\"leg-dot\" style=\"background:' + c + ';color:' + c + '\"></i><span>' + m.name.replace(/</g,'&lt;') + '</span>';",
+      "    el.innerHTML = '<i class=\"leg-dot\" style=\"background:' + c + ';color:' + c + '\"></i><span>' + esc(m.name) + '</span>';",
       "    legendFloat.appendChild(el);",
       "  });",
       "  (DATA.concepts || []).forEach(c => {",
       "    const el = document.createElement('div');",
       "    el.className = 'info-item';",
-      "    el.innerHTML = '<strong>' + c.name.replace(/</g,'&lt;') + '</strong><span>' + c.meaning.replace(/</g,'&lt;') + '</span>';",
+      "    el.innerHTML = '<strong>' + esc(c.name) + '</strong><span>' + esc(c.meaning) + '</span>';",
       "    conceptsWrap.appendChild(el);",
       "  });",
       "  (DATA.structures || []).forEach(st => {",
       "    const el = document.createElement('div');",
       "    el.className = 'info-item';",
-      "    el.innerHTML = '<strong>' + st.name.replace(/</g,'&lt;') + '</strong><span>' + st.role.replace(/</g,'&lt;') + '</span>';",
+      "    el.innerHTML = '<strong>' + esc(st.name) + '</strong><span>' + esc(st.role) + '</span>';",
       "    organsWrap.appendChild(el);",
       "  });",
       "  const stepButtons = [];",
@@ -757,9 +739,9 @@
       "    b.type = 'button';",
       "    b.className = 'step-btn';",
       "    const routeTxt = seq.from && seq.to ? (seq.from + ' → ' + seq.to + (seq.process ? ' · ' + seq.process : '')) : (seq.process || '');",
-      "    b.innerHTML = '<div class=\"step-head\"><span class=\"step-num\">' + ui.stepPrefix + ' ' + (idx + 1) + '</span><span>' + seq.title.replace(/</g,'&lt;') + '</span></div>' +",
-      "      '<div class=\"step-obs\">' + seq.observation.replace(/</g,'&lt;') + '</div>' +",
-      "      (routeTxt ? '<div class=\"step-route\">' + routeTxt.replace(/</g,'&lt;') + '</div>' : '');",
+      "    b.innerHTML = '<div class=\"step-head\"><span class=\"step-num\">' + esc(ui.stepPrefix) + ' ' + (idx + 1) + '</span><span>' + esc(seq.title) + '</span></div>' +",
+      "      '<div class=\"step-obs\">' + esc(seq.observation) + '</div>' +",
+      "      (routeTxt ? '<div class=\"step-route\">' + esc(routeTxt) + '</div>' : '');",
       "    b.addEventListener('click', () => { mode = 'step'; focusStep = idx; updateButtons(); });",
       "    stepsWrap.appendChild(b);",
       "    stepButtons.push(b);",
@@ -781,16 +763,17 @@
       "  btnLabels.addEventListener('click', () => { showLabels = !showLabels; updateButtons(); });",
       "  speedSel.addEventListener('change', () => { speed = Number(speedSel.value) || 1; });",
       "  updateButtons();",
+      "  function roundBox(c, x, y, w, h, r) {",
+      "    if (c.roundRect) { c.beginPath(); c.roundRect(x, y, w, h, r); return; }",
+      "    c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r);",
+      "    c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();",
+      "  }",
       "  function buildSpline(rawPts) {",
       "    const pts = rawPts.map(p => ({ x: (p.x / 100) * S, y: (p.y / 100) * S }));",
       "    if (pts.length < 2) return null;",
-      "    const samples = [];",
-      "    const stepsPerSeg = 26;",
+      "    const samples = [], stepsPerSeg = 26;",
       "    for (let i = 0; i < pts.length - 1; i++) {",
-      "      const p0 = pts[Math.max(0, i - 1)];",
-      "      const p1 = pts[i];",
-      "      const p2 = pts[i + 1];",
-      "      const p3 = pts[Math.min(pts.length - 1, i + 2)];",
+      "      const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)];",
       "      for (let j = 0; j <= stepsPerSeg; j++) {",
       "        if (i > 0 && j === 0) continue;",
       "        const t = j / stepsPerSeg, t2 = t * t, t3 = t2 * t;",
@@ -799,8 +782,7 @@
       "        samples.push({ x, y });",
       "      }",
       "    }",
-      "    const cum = [0];",
-      "    let total = 0;",
+      "    const cum = [0]; let total = 0;",
       "    for (let i = 1; i < samples.length; i++) {",
       "      total += Math.hypot(samples[i].x - samples[i - 1].x, samples[i].y - samples[i - 1].y);",
       "      cum.push(total);",
@@ -810,18 +792,18 @@
       "      const target = Math.max(0, Math.min(1, u)) * total;",
       "      let lo = 0, hi = cum.length - 1;",
       "      while (lo + 1 < hi) { const mid = (lo + hi) >> 1; if (cum[mid] <= target) lo = mid; else hi = mid; }",
-      "      const span = cum[hi] - cum[lo] || 1;",
-      "      const frac = (target - cum[lo]) / span;",
-      "      const x = samples[lo].x + (samples[hi].x - samples[lo].x) * frac;",
-      "      const y = samples[lo].y + (samples[hi].y - samples[lo].y) * frac;",
-      "      const ang = Math.atan2(samples[hi].y - samples[lo].y, samples[hi].x - samples[lo].x);",
-      "      return { x, y, ang };",
+      "      const span = cum[hi] - cum[lo] || 1, frac = (target - cum[lo]) / span;",
+      "      return {",
+      "        x: samples[lo].x + (samples[hi].x - samples[lo].x) * frac,",
+      "        y: samples[lo].y + (samples[hi].y - samples[lo].y) * frac,",
+      "        ang: Math.atan2(samples[hi].y - samples[lo].y, samples[hi].x - samples[lo].x)",
+      "      };",
       "    }",
       "    return { samples, total, at };",
       "  }",
       "  const compiledSteps = (DATA.sequence || []).map((seq, idx) => {",
       "    const flows = [], deforms = [], transforms = [];",
-      "    const motions = Array.isArray(seq.motion) && seq.motion.length ? seq.motion : [];",
+      "    const motions = Array.isArray(seq.motion) ? seq.motion : [];",
       "    motions.forEach(m => {",
       "      if (m.kind === 'flow' && Array.isArray(m.points) && m.points.length >= 2) {",
       "        const sp = buildSpline(m.points);",
@@ -845,21 +827,95 @@
       "  });",
       "  const bgImg = new Image();",
       "  let imgLoaded = false;",
-      "  bgImg.onload = () => { imgLoaded = true; };",
+      "  bgImg.onload = () => { srcCtx.drawImage(bgImg, 0, 0, B, B); imgLoaded = true; };",
       "  bgImg.src = DATA.image;",
-      "  function drawRbc(x, y, ang, alpha) {",
-      "    ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.globalAlpha = alpha;",
-      "    ctx.shadowColor = '#ff4d6d'; ctx.shadowBlur = 10;",
-      "    ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.ellipse(0, 0, 10, 6.2, 0, 0, Math.PI * 2); ctx.fill();",
-      "    ctx.fillStyle = '#991b1b'; ctx.beginPath(); ctx.ellipse(0, 0, 4.8, 2.7, 0, 0, Math.PI * 2); ctx.fill();",
+      "  // 2-Pass 실시간 장기 조직 변형(연동운동·수축·박동·괄약근 개폐)",
+      "  function drawLivingOrgan(t, activeIdx) {",
+      "    if (!imgLoaded) return;",
+      "    const activeDeforms = [];",
+      "    compiledSteps.forEach(st => {",
+      "      const w = mode === 'all' ? 1 : (st.idx === activeIdx ? 1.25 : 0.2);",
+      "      st.deforms.forEach(d => activeDeforms.push({",
+      "        cx: d.st.x / 100, cy: d.st.y / 100, r: Math.max(0.14, (d.st.radius || 14) / 100),",
+      "        change: d.change, w",
+      "      }));",
+      "    });",
+      "    tmpCtx.fillStyle = '#081321'; tmpCtx.fillRect(0, 0, B, B);",
+      "    const sh = B / STRIPS;",
+      "    for (let i = 0; i < STRIPS; i++) {",
+      "      const ny = (i + 0.5) / STRIPS;",
+      "      const edge = Math.sin(Math.PI * ny);",
+      "      let scaleX = 1 + Math.sin(t * 2.5 - ny * 7.5) * 0.014 * edge;",
+      "      let shiftX = Math.sin(t * 2.1 - ny * 6.0) * 2.4 * edge;",
+      "      for (let k = 0; k < activeDeforms.length; k++) {",
+      "        const d = activeDeforms[k];",
+      "        const wy = Math.exp(-Math.pow((ny - d.cy) / (d.r * 0.95), 2)) * edge * d.w;",
+      "        let amp = 0;",
+      "        if (d.change === 'contract' || d.change === 'close') {",
+      "          amp = -0.052 * (0.5 - 0.5 * Math.cos(t * 3.6 - (ny - d.cy) * 8)) * wy;",
+      "        } else if (d.change === 'expand' || d.change === 'open') {",
+      "          amp = 0.048 * (0.5 - 0.5 * Math.cos(t * 3.2)) * wy;",
+      "        } else {",
+      "          amp = -0.056 * Math.pow(0.5 + 0.5 * Math.sin(t * 4.6), 4) * wy;",
+      "        }",
+      "        scaleX += amp;",
+      "        shiftX += (0.5 - d.cx) * amp * B * 0.6;",
+      "      }",
+      "      scaleX = Math.max(0.91, Math.min(1.09, scaleX));",
+      "      const dw = B * scaleX;",
+      "      tmpCtx.drawImage(srcBuf, 0, i * sh, B, sh + 1, (B - dw) / 2 + shiftX, i * sh, dw, sh + 1.5);",
+      "    }",
+      "    const sw = B / STRIPS, dstW = S / STRIPS;",
+      "    for (let j = 0; j < STRIPS; j++) {",
+      "      const nx = (j + 0.5) / STRIPS;",
+      "      const edge = Math.sin(Math.PI * nx);",
+      "      let scaleY = 1 + Math.cos(t * 2.2 - nx * 5.5) * 0.012 * edge;",
+      "      let shiftY = Math.sin(t * 1.9 - nx * 5.0) * 2.0 * edge;",
+      "      for (let k = 0; k < activeDeforms.length; k++) {",
+      "        const d = activeDeforms[k];",
+      "        const wx = Math.exp(-Math.pow((nx - d.cx) / (d.r * 0.95), 2)) * edge * d.w;",
+      "        let amp = 0;",
+      "        if (d.change === 'contract' || d.change === 'close') {",
+      "          amp = -0.036 * (0.5 - 0.5 * Math.cos(t * 3.6)) * wx;",
+      "        } else if (d.change === 'expand' || d.change === 'open') {",
+      "          amp = 0.038 * (0.5 - 0.5 * Math.cos(t * 3.2)) * wx;",
+      "        } else {",
+      "          amp = -0.045 * Math.pow(0.5 + 0.5 * Math.sin(t * 4.6), 4) * wx;",
+      "        }",
+      "        scaleY += amp;",
+      "        shiftY += (0.5 - d.cy) * amp * B * 0.5;",
+      "      }",
+      "      scaleY = Math.max(0.92, Math.min(1.08, scaleY));",
+      "      const dh = S * scaleY;",
+      "      ctx.drawImage(tmpBuf, j * sw, 0, sw + 1, B, j * dstW, (S - dh) / 2 + shiftY * (S / B), dstW + 1.5, dh);",
+      "    }",
+      "  }",
+      "  function drawRbc(x, y, ang, alpha, roll) {",
+      "    ctx.save(); ctx.translate(x, y); ctx.rotate(ang + Math.sin(roll) * 0.25);",
+      "    ctx.scale(1, 0.72 + 0.28 * Math.abs(Math.cos(roll))); ctx.globalAlpha = alpha;",
+      "    ctx.shadowColor = '#f43f5e'; ctx.shadowBlur = 10;",
+      "    const g = ctx.createRadialGradient(-3, -2, 1, 0, 0, 11);",
+      "    g.addColorStop(0, '#fda4af'); g.addColorStop(0.5, '#e11d48'); g.addColorStop(1, '#881337');",
+      "    ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(0, 0, 10.5, 6.8, 0, 0, Math.PI * 2); ctx.fill();",
+      "    ctx.fillStyle = 'rgba(120,16,45,0.75)'; ctx.beginPath(); ctx.ellipse(0, 0, 4.6, 2.7, 0, 0, Math.PI * 2); ctx.fill();",
       "    ctx.restore();",
       "  }",
-      "  function drawParticle(x, y, ang, color, name, alpha) {",
-      "    if (/적혈구|혈구|red blood|rbc/i.test(name)) return drawRbc(x, y, ang, alpha);",
+      "  function drawGasMolecule(x, y, ang, color, alpha) {",
+      "    ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.globalAlpha = alpha;",
+      "    ctx.shadowColor = color; ctx.shadowBlur = 12; ctx.fillStyle = color;",
+      "    ctx.fillRect(-3.6, -1.1, 7.2, 2.2);",
+      "    ctx.beginPath(); ctx.arc(-4.2, 0, 3.6, 0, Math.PI * 2); ctx.arc(4.2, 0, 3.6, 0, Math.PI * 2); ctx.fill();",
+      "    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(-5, -1, 1.3, 0, Math.PI * 2); ctx.arc(3.4, -1, 1.3, 0, Math.PI * 2); ctx.fill();",
+      "    ctx.restore();",
+      "  }",
+      "  function drawBioDroplet(x, y, ang, color, name, alpha, roll) {",
+      "    if (/적혈구|혈구|red blood|rbc/i.test(name)) return drawRbc(x, y, ang, alpha, roll);",
+      "    if (/산소|이산화|o2|co2|oxygen|carbon/i.test(name)) return drawGasMolecule(x, y, ang + roll * 0.4, color, alpha);",
       "    ctx.save(); ctx.globalAlpha = alpha;",
       "    ctx.shadowColor = color; ctx.shadowBlur = 14;",
-      "    ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, 5.2, 0, Math.PI * 2); ctx.fill();",
-      "    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(x - 1.2, y - 1.2, 2.1, 0, Math.PI * 2); ctx.fill();",
+      "    const g = ctx.createRadialGradient(x - 2, y - 2, 0.8, x, y, 6.2);",
+      "    g.addColorStop(0, '#ffffff'); g.addColorStop(0.38, color); g.addColorStop(1, color + '55');",
+      "    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 6.0, 0, Math.PI * 2); ctx.fill();",
       "    ctx.restore();",
       "  }",
       "  function drawFlow(flow, t, emphasis) {",
@@ -867,89 +923,61 @@
       "    const mats = flow.materials.length ? flow.materials : [DATA.materials[0]?.name || ''];",
       "    const primaryColor = matColor.get(mats[0]) || '#5ef2c0';",
       "    ctx.save();",
+      "    // 은은한 관내 흐름 미스트 (배경 장기를 가리지 않음)",
       "    ctx.beginPath();",
       "    sp.samples.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y));",
       "    ctx.strokeStyle = primaryColor;",
-      "    ctx.globalAlpha = emphasis * 0.16;",
-      "    ctx.lineWidth = 20; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke();",
-      "    ctx.globalAlpha = emphasis * 0.42;",
-      "    ctx.lineWidth = 3.2; ctx.setLineDash([10, 12]); ctx.lineDashOffset = -t * 58; ctx.stroke();",
-      "    ctx.setLineDash([]);",
-      "    // 움직이는 방향 화살표(체브론)",
-      "    const chevCount = Math.max(2, Math.round(sp.total / 135));",
+      "    ctx.globalAlpha = emphasis * 0.11;",
+      "    ctx.lineWidth = 24; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke();",
+      "    // 유선형 방향 화살표",
+      "    const chevCount = Math.max(2, Math.round(sp.total / 145));",
       "    for (let c = 0; c < chevCount; c++) {",
-      "      const u = ((t * 0.24) + c / chevCount) % 1;",
+      "      const u = ((t * 0.25) + c / chevCount) % 1;",
       "      const pt = sp.at(u);",
       "      const fade = Math.sin(u * Math.PI);",
       "      ctx.save(); ctx.translate(pt.x, pt.y); ctx.rotate(pt.ang);",
-      "      ctx.globalAlpha = emphasis * fade * 0.78;",
+      "      ctx.globalAlpha = emphasis * fade * 0.58;",
       "      ctx.strokeStyle = '#ffffff'; ctx.shadowColor = primaryColor; ctx.shadowBlur = 10;",
-      "      ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(-6, -6); ctx.lineTo(3, 0); ctx.lineTo(-6, 6); ctx.stroke();",
+      "      ctx.lineWidth = 2.4; ctx.lineCap = 'round'; ctx.lineJoin = 'round';",
+      "      ctx.beginPath(); ctx.moveTo(-6, -5.5); ctx.lineTo(3, 0); ctx.lineTo(-6, 5.5); ctx.stroke();",
       "      ctx.restore();",
       "    }",
-      "    // 60fps 발광 입자 스트림 + 꼬리 잔상",
-      "    const count = Math.max(7, Math.min(20, Math.round(sp.total / 34)));",
+      "    // 60fps 입체 생물학 입자 스트림",
+      "    const count = Math.max(10, Math.min(24, Math.round(sp.total / 26)));",
       "    for (let i = 0; i < count; i++) {",
       "      const mName = mats[i % mats.length] || '';",
       "      const col = matColor.get(mName) || primaryColor;",
-      "      const lane = ((i % 3) - 1) * 7.5;",
+      "      const lane = ((i % 5) - 2) * 5.2;",
       "      const u = ((t * 0.34) + i / count) % 1;",
-      "      const fade = Math.min(1, u * 9, (1 - u) * 9) * emphasis;",
-      "      // 잔상 꼬리",
-      "      for (let tr = 3; tr >= 1; tr--) {",
-      "        const tu = Math.max(0, u - tr * 0.022);",
-      "        const tp = sp.at(tu);",
-      "        const nx = -Math.sin(tp.ang), ny = Math.cos(tp.ang);",
-      "        const wob = Math.sin(t * 5 + i * 2.1) * 2.4;",
-      "        ctx.save(); ctx.globalAlpha = fade * (0.28 / tr); ctx.fillStyle = col;",
-      "        ctx.beginPath(); ctx.arc(tp.x + nx * (lane + wob), tp.y + ny * (lane + wob), 4.6 - tr * 0.8, 0, Math.PI * 2); ctx.fill(); ctx.restore();",
-      "      }",
+      "      const fade = Math.min(1, u * 8, (1 - u) * 8) * emphasis;",
       "      const pt = sp.at(u);",
       "      const nx = -Math.sin(pt.ang), ny = Math.cos(pt.ang);",
-      "      const wob = Math.sin(t * 5 + i * 2.1) * 2.4;",
-      "      drawParticle(pt.x + nx * (lane + wob), pt.y + ny * (lane + wob), pt.ang, col, mName, fade);",
+      "      const wob = Math.sin(t * 4.5 + i * 1.9) * 3.0;",
+      "      // 부드러운 잔상 꼬리",
+      "      for (let tr = 3; tr >= 1; tr--) {",
+      "        const tp = sp.at(Math.max(0, u - tr * 0.018));",
+      "        const tnx = -Math.sin(tp.ang), tny = Math.cos(tp.ang);",
+      "        ctx.save(); ctx.globalAlpha = fade * (0.22 / tr); ctx.fillStyle = col;",
+      "        ctx.beginPath(); ctx.arc(tp.x + tnx * (lane + wob), tp.y + tny * (lane + wob), 4.4 - tr * 0.8, 0, Math.PI * 2); ctx.fill(); ctx.restore();",
+      "      }",
+      "      drawBioDroplet(pt.x + nx * (lane + wob), pt.y + ny * (lane + wob), pt.ang, col, mName, fade, t * 2.6 + i);",
       "    }",
       "    ctx.restore();",
       "  }",
-      "  function drawDeform(d, t, emphasis) {",
-      "    const cx = (d.st.x / 100) * S, cy = (d.st.y / 100) * S;",
-      "    const baseR = Math.max(26, (d.st.radius || 12) * 3.8);",
-      "    const wave = 0.5 + 0.5 * Math.sin(t * 3.6);",
-      "    const contracting = d.change === 'contract' || d.change === 'close';",
-      "    const r = contracting ? baseR * (1.08 - wave * 0.28) : baseR * (0.86 + wave * 0.28);",
-      "    ctx.save(); ctx.translate(cx, cy);",
-      "    ctx.globalAlpha = emphasis * (0.35 + wave * 0.35);",
-      "    ctx.strokeStyle = contracting ? '#fb7185' : '#38bdf8';",
-      "    ctx.shadowColor = ctx.strokeStyle; ctx.shadowBlur = 16;",
-      "    ctx.lineWidth = 3; ctx.setLineDash([8, 6]);",
-      "    ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke();",
-      "    ctx.setLineDash([]);",
-      "    // 수축/팽창 방향 화살표 4개",
-      "    for (let k = 0; k < 4; k++) {",
-      "      const a = k * (Math.PI / 2) + Math.PI / 4;",
-      "      const dist = r + (contracting ? 12 : -4);",
-      "      ctx.save(); ctx.rotate(a); ctx.translate(dist, 0); if (contracting) ctx.rotate(Math.PI);",
-      "      ctx.beginPath(); ctx.moveTo(-5, -5); ctx.lineTo(4, 0); ctx.lineTo(-5, 5); ctx.stroke();",
-      "      ctx.restore();",
-      "    }",
-      "    ctx.restore();",
-      "  }",
-      "  function drawTransform(tr, t, emphasis) {",
+      "  function drawTransformGlow(tr, t, emphasis) {",
       "    const cx = (tr.st.x / 100) * S, cy = (tr.st.y / 100) * S;",
       "    const cIn = matColor.get(tr.input) || '#ffd15c';",
       "    const cOut = matColor.get(tr.output) || '#5ef2c0';",
-      "    const phase = (t * 0.85) % 1;",
+      "    const phase = (t * 0.9) % 1;",
       "    ctx.save(); ctx.translate(cx, cy);",
-      "    const grad = ctx.createRadialGradient(0, 0, 4, 0, 0, 38 + phase * 24);",
-      "    grad.addColorStop(0, cOut + 'aa'); grad.addColorStop(0.5, cIn + '44'); grad.addColorStop(1, '#00000000');",
-      "    ctx.globalAlpha = emphasis * (1 - phase * 0.55);",
-      "    ctx.fillStyle = grad; ctx.beginPath(); ctx.arc(0, 0, 38 + phase * 24, 0, Math.PI * 2); ctx.fill();",
-      "    for (let k = 0; k < 6; k++) {",
-      "      const a = (k / 6) * Math.PI * 2 + t * 1.4;",
-      "      const dist = 10 + phase * 34;",
-      "      ctx.globalAlpha = emphasis * Math.sin(phase * Math.PI);",
-      "      ctx.fillStyle = phase < 0.45 ? cIn : cOut; ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 10;",
-      "      ctx.beginPath(); ctx.arc(Math.cos(a) * dist, Math.sin(a) * dist, 4.2, 0, Math.PI * 2); ctx.fill();",
+      "    const g = ctx.createRadialGradient(0, 0, 2, 0, 0, 32 + phase * 22);",
+      "    g.addColorStop(0, cOut + '88'); g.addColorStop(0.55, cIn + '33'); g.addColorStop(1, '#00000000');",
+      "    ctx.globalAlpha = emphasis * Math.sin(phase * Math.PI) * 0.75;",
+      "    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 32 + phase * 22, 0, Math.PI * 2); ctx.fill();",
+      "    for (let k = 0; k < 5; k++) {",
+      "      const a = (k / 5) * Math.PI * 2 + t * 1.1;",
+      "      const dist = 8 + phase * 28;",
+      "      drawBioDroplet(Math.cos(a) * dist, Math.sin(a) * dist, a, phase < 0.45 ? cIn : cOut, tr.output || '', emphasis * Math.sin(phase * Math.PI), t + k);",
       "    }",
       "    ctx.restore();",
       "  }",
@@ -957,21 +985,25 @@
       "    if (!showLabels) return;",
       "    const activeNames = activeStepIdx >= 0 ? new Set((DATA.sequence[activeStepIdx]?.structures) || []) : null;",
       "    ctx.save();",
-      "    ctx.font = '700 17px Pretendard, Malgun Gothic, sans-serif';",
+      "    ctx.font = '700 15.5px Pretendard, Malgun Gothic, sans-serif';",
       "    ctx.textBaseline = 'middle';",
       "    (DATA.structures || []).forEach(st => {",
       "      const x = (st.x / 100) * S, y = (st.y / 100) * S;",
       "      const isHot = !activeNames || activeNames.has(st.name);",
       "      const tw = ctx.measureText(st.name).width;",
-      "      const pw = tw + 22, ph = 30;",
-      "      const bx = Math.max(12, Math.min(S - pw - 12, x - pw / 2));",
-      "      const by = Math.max(12, Math.min(S - 66, y - 42));",
-      "      ctx.globalAlpha = isHot ? 0.94 : 0.42;",
-      "      ctx.strokeStyle = isHot ? '#5ef2c0' : '#64748b'; ctx.lineWidth = 1.6;",
-      "      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(bx + pw / 2, by + ph); ctx.stroke();",
-      "      ctx.fillStyle = isHot ? '#5ef2c0' : '#94a3b8'; ctx.beginPath(); ctx.arc(x, y, 4.5, 0, Math.PI * 2); ctx.fill();",
-      "      ctx.fillStyle = 'rgba(7,17,30,0.86)';",
-      "      ctx.beginPath(); ctx.roundRect(bx, by, pw, ph, 10); ctx.fill(); ctx.stroke();",
+      "      const pw = tw + 20, ph = 28;",
+      "      const dx = x - S / 2, dy = y - S / 2;",
+      "      const len = Math.hypot(dx, dy) || 1;",
+      "      const lx = x + (dx / len) * 34;",
+      "      const ly = y + (dy / len) * 34;",
+      "      const bx = Math.max(12, Math.min(S - pw - 12, lx - pw / 2));",
+      "      const by = Math.max(12, Math.min(S - 66, ly - ph / 2));",
+      "      ctx.globalAlpha = isHot ? 0.92 : 0.36;",
+      "      ctx.strokeStyle = isHot ? 'rgba(94,242,192,0.85)' : 'rgba(148,163,184,0.45)'; ctx.lineWidth = 1.4;",
+      "      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(bx + pw / 2, by + ph / 2); ctx.stroke();",
+      "      ctx.fillStyle = isHot ? '#5ef2c0' : '#94a3b8'; ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill();",
+      "      ctx.fillStyle = 'rgba(7,17,30,0.84)';",
+      "      roundBox(ctx, bx, by, pw, ph, 9); ctx.fill(); ctx.stroke();",
       "      ctx.fillStyle = '#f8fafc'; ctx.textAlign = 'center'; ctx.fillText(st.name, bx + pw / 2, by + ph / 2 + 0.5);",
       "    });",
       "    ctx.restore();",
@@ -988,16 +1020,11 @@
       "    } else if (mode === 'step') { activeIdx = focusStep; }",
       "    ctx.clearRect(0, 0, S, S);",
       "    ctx.fillStyle = '#081321'; ctx.fillRect(0, 0, S, S);",
-      "    if (imgLoaded) {",
-      "      // 아주 미세한 생동감(호흡·박동 느낌) + 고화질 3D 단면 고정",
-      "      const subtle = 1 + Math.sin(simTime * 2.1) * 0.004;",
-      "      ctx.save(); ctx.translate(S / 2, S / 2); ctx.scale(subtle, subtle); ctx.drawImage(bgImg, -S / 2, -S / 2, S, S); ctx.restore();",
-      "    }",
+      "    drawLivingOrgan(simTime, activeIdx);",
       "    compiledSteps.forEach(st => {",
       "      const emp = mode === 'all' ? 1 : (st.idx === activeIdx ? 1 : 0.14);",
-      "      st.deforms.forEach(d => drawDeform(d, simTime, emp));",
       "      st.flows.forEach(f => drawFlow(f, simTime, emp));",
-      "      st.transforms.forEach(tr => drawTransform(tr, simTime, emp));",
+      "      st.transforms.forEach(tr => drawTransformGlow(tr, simTime, emp));",
       "    });",
       "    drawLabels(activeIdx);",
       "    requestAnimationFrame(render);",
@@ -1010,7 +1037,17 @@
     ].join("\n");
   }
 
-  // 1. /api/chat, /api/simulate 언어 연동 + 60fps 엔진용 scene/image 캡처
+  function captureApiPayload(url, data) {
+    if (!data || typeof data !== "object") return;
+    if (url.includes("/api/simulate") && data.plan && Array.isArray(data.plan.structures) && Array.isArray(data.plan.sequence)) {
+      latestSimPlan = data.plan;
+      latestSimResult = null;
+    } else if (url.includes("/api/illustrated-simulations/") && data.status === "complete" && data.result && data.result.image) {
+      latestSimResult = data.result;
+    }
+  }
+
+  // 1. /api/chat, /api/simulate 언어 연동 + 타이밍 충돌 없는 동기식 결과 캡처
   const originalFetch = window.fetch;
   window.fetch = function (input, init) {
     const url = typeof input === "string" ? input : (input && input.url) || "";
@@ -1021,34 +1058,38 @@
         init = Object.assign({}, init, { body: JSON.stringify(payload) });
       } catch (_) {}
     }
-    const promise = originalFetch.call(this, input, init);
-    if (url.includes("/api/simulate")) {
-      promise.then((res) => {
-        if (!res || !res.ok) return;
-        res.clone().json().then((data) => {
-          if (data && data.plan && data.plan.render === "layered") {
-            latestSimPlan = data.plan;
-            latestSimResult = null;
-          }
-        }).catch(() => {});
-      }).catch(() => {});
-    } else if (url.includes("/api/illustrated-simulations/")) {
-      promise.then((res) => {
-        if (!res || !res.ok) return;
-        res.clone().json().then((data) => {
-          if (data && data.status === "complete" && data.result && data.result.render === "layered" && data.result.image) {
-            latestSimResult = data.result;
-          }
-        }).catch(() => {});
-      }).catch(() => {});
-    }
-    return promise;
+    return originalFetch.call(this, input, init).then((res) => {
+      if (!res || !res.ok) return res;
+      if (url.includes("/api/simulate") || url.includes("/api/illustrated-simulations/")) {
+        const origJson = res.json.bind(res);
+        res.json = function () {
+          return origJson().then((data) => {
+            captureApiPayload(url, data);
+            return data;
+          });
+        };
+        const origText = res.text.bind(res);
+        res.text = function () {
+          return origText().then((txt) => {
+            try { captureApiPayload(url, JSON.parse(txt)); } catch (_) {}
+            return txt;
+          });
+        };
+      }
+      return res;
+    });
   };
 
-  // 2. AI 시뮬레이션 iframe(srcdoc) 업그레이드 + 다국어 처리
-  function translateIframeHtml(html) {
+  // 2. AI 시뮬레이션 iframe(srcdoc)을 60fps 3D 엔진으로 즉시 업그레이드
+  function translateIframeHtml(html, iframeEl) {
     if (typeof html !== "string") return html;
-    if (latestSimPlan && latestSimResult && latestSimResult.image && html.includes("data:image/png;base64,")) {
+    if (
+      (!iframeEl || iframeEl.id === "aiSimFrame") &&
+      latestSimPlan &&
+      latestSimResult &&
+      latestSimResult.image &&
+      (html.includes("data:image/png") || html.includes("data:image\\/png"))
+    ) {
       return buildSmoothSimHtml(latestSimPlan, latestSimResult, window.currentLang || "ko");
     }
     if (window.currentLang !== "en") return html;
@@ -1066,18 +1107,18 @@
     Object.defineProperty(HTMLIFrameElement.prototype, "srcdoc", {
       configurable: true,
       get: function () { return srcdocDesc.get.call(this); },
-      set: function (val) { return srcdocDesc.set.call(this, translateIframeHtml(val)); }
+      set: function (val) { return srcdocDesc.set.call(this, translateIframeHtml(val, this)); }
     });
   }
   const origSetAttr = Element.prototype.setAttribute;
   Element.prototype.setAttribute = function (name, value) {
     if (this.tagName === "IFRAME" && String(name).toLowerCase() === "srcdoc") {
-      value = translateIframeHtml(value);
+      value = translateIframeHtml(value, this);
     }
     return origSetAttr.call(this, name, value);
   };
 
-  // 3. Canvas 시뮬레이터 내부 한글 텍스트 실시간 번역 (라벨 보호 + 줄바꿈 문단 감지)
+  // 3. 내장 Canvas 시뮬레이터 내부 한글 텍스트 실시간 번역
   const origFillText = CanvasRenderingContext2D.prototype.fillText;
   function drawWrappedEnglish(ctx, text, x, y, boxWidth) {
     const fsMatch = String(ctx.font || "").match(/(\d+(?:\.\d+)?)px/);
