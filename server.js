@@ -19,6 +19,7 @@ const MAX_ATTACHMENTS = 10;
 const MAX_ATTACHMENT_CHARS = 18 * 1024 * 1024;
 const CHAT_TIMEOUT_MS = 180_000;
 const SIM_TIMEOUT_MS = 55_000;
+const ASTRA_TIMEOUT_MS = 150_000;
 
 const IMAGE_MIMES = new Set([
   "image/png",
@@ -48,11 +49,13 @@ const server = http.createServer(async (request, response) => {
   response.setHeader("Referrer-Policy", "no-referrer");
   response.setHeader("Cache-Control", "no-store");
 
-  if (request.method === "GET" && request.url === "/") {
+  const pathname = (request.url || "").split("?", 1)[0];
+
+  if (request.method === "GET" && pathname === "/") {
     return serveIndex(response);
   }
 
-  if (request.method === "GET" && request.url === "/lang-toggle.js") {
+  if (request.method === "GET" && pathname === "/lang-toggle.js") {
     return fs.readFile(path.join(ROOT, "lang-toggle.js"), (err, content) => {
       if (err) return sendJson(response, 404, { error: "Not found" });
       response.writeHead(200, { "Content-Type": "application/javascript; charset=utf-8" });
@@ -60,24 +63,28 @@ const server = http.createServer(async (request, response) => {
     });
   }
 
-  if (request.method === "GET" && request.url === "/favicon.ico") {
+  if (request.method === "GET" && pathname === "/favicon.ico") {
     response.writeHead(204);
     return response.end();
   }
 
-  if (request.method === "GET" && request.url === "/api/health") {
+  if (request.method === "GET" && pathname === "/api/health") {
     return checkAnythingLlm(response);
   }
 
-  if (request.method === "POST" && request.url === "/api/chat") {
+  if (request.method === "POST" && pathname === "/api/chat") {
     return chat(request, response);
   }
 
-  if (request.method === "POST" && request.url === "/api/simulate") {
+  if (request.method === "POST" && pathname === "/api/astra-simulate") {
+    return generateAstraSimulation(request, response);
+  }
+
+  if (request.method === "POST" && pathname === "/api/simulate") {
     return generateSimulation(request, response);
   }
 
-  if (request.method === "GET" && request.url.startsWith("/api/files/")) {
+  if (request.method === "GET" && pathname.startsWith("/api/files/")) {
     return proxyGeneratedFile(request, response);
   }
 
@@ -241,6 +248,224 @@ async function chat(request, response) {
       error: "AnythingLLM 서버(Docker :3001)에 연결할 수 없습니다.",
     });
   }
+}
+
+async function generateAstraSimulation(request, response) {
+  try {
+    const body = await readJson(request);
+    const topic = typeof body.topic === "string" ? body.topic.trim().slice(0, 320) : "";
+    const studyLevel = normalizeStudyLevel(body.studyLevel);
+    const language = body.language === "en" ? "en" : "ko";
+    const context = simulationField(body.context, 2_000);
+
+    if (!topic) {
+      return sendJson(response, 400, {
+        error: language === "en" ? "Please enter a simulation topic." : "시뮬레이션 주제를 입력해 주세요.",
+      });
+    }
+
+    const openAiKey = String(process.env.IMAGE_SIM_API_KEY || process.env.OPENAI_API_KEY || "").trim();
+    if (!openAiKey) {
+      return sendJson(response, 503, {
+        error: language === "en"
+          ? "IMAGE_SIM_API_KEY is not configured in Railway Variables."
+          : "Railway 변수에 IMAGE_SIM_API_KEY가 설정되어 있지 않습니다.",
+      });
+    }
+
+    const model = String(process.env.ASTRA_SIM_MODEL || "gpt-6.3-astra").trim();
+    const { systemPrompt, userPrompt } = buildAstraSimulationPrompts(topic, studyLevel, language, context);
+    const rawText = await callOpenAiAstra(openAiKey, model, systemPrompt, userPrompt, language);
+    const html = extractHtmlCode(stripThinkingBlocks(rawText));
+
+    if (!html || html.length < 400 || html.length > 850_000 || !/<(?:canvas|svg)\b/i.test(html)) {
+      return sendJson(response, 502, {
+        error: language === "en"
+          ? "Could not generate a complete 60fps simulation document. Please try again."
+          : "완성된 60fps 시뮬레이션 HTML을 생성하지 못했습니다. 다시 시도해 주세요.",
+      });
+    }
+
+    return sendJson(response, 200, { html, topic, model });
+  } catch (error) {
+    if (error.name === "AbortError") {
+      return sendJson(response, 504, {
+        error: "시뮬레이션 생성 대기 시간이 초과되었습니다. 다시 시도해 주세요.",
+      });
+    }
+    if (error instanceof SyntaxError) {
+      return sendJson(response, 400, { error: "잘못된 요청 형식입니다." });
+    }
+    const status = Number.isInteger(error.status) ? error.status : 502;
+    console.error("Astra 시뮬레이션 생성 오류:", error.message);
+    return sendJson(response, status, { error: error.message || "시뮬레이션 생성 중 오류가 발생했습니다." });
+  }
+}
+
+function buildAstraSimulationPrompts(topic, studyLevel, language, context) {
+  const isEn = language === "en";
+  const levelSpec = isEn
+    ? (studyLevel === "middle"
+        ? "Middle School Science level: use intuitive everyday cause-and-effect explanations. Avoid advanced terms like ATP, ADH, membrane potential, or negative feedback."
+        : "High School Biology level: explain physiological mechanisms, cellular/molecular transport, enzymes/hormones, and organ-system integration accurately.")
+    : (studyLevel === "middle"
+        ? "중학교 과학 수준: 쉬운 우리말과 직관적인 원인·결과 흐름으로 설명하세요. ATP, ADH, 막전위, 음성 피드백 같은 고등 전문 용어는 쓰지 마세요."
+        : "고등학교 생명과학 수준: 핵심 생리 기전, 효소·호르몬·물질 이동 방향, 기관계 통합 원리를 과학적으로 정확하게 반영하세요.");
+
+  const systemPrompt = [
+    "You are an elite medical animator and front-end creative coder who creates textbook-quality, smooth 60fps interactive human biology simulations in a single self-contained HTML5 document.",
+    "OUTPUT RULE: Output ONLY one complete, runnable HTML5 document starting with <!doctype html> and ending with </html>. Do NOT wrap in Markdown fences and do NOT add commentary.",
+    "SCOPE RULE: Everyday foods, drinks, lifestyle stimuli, or physiological conditions affecting human organs (e.g., drinking coffee/caffeine affecting stomach acid, gastrin, peristalsis, and lower esophageal sphincter; salty food affecting kidneys; alcohol in the liver; intense exercise affecting heart/lungs) are CORE human physiology topics—always build an accurate, vivid biological simulation.",
+    "VISUAL QUALITY (3D Medical Visualization Style):",
+    "- Deep dark medical slate-navy background (#07111e to #0d1d33) with clean cards (#0b182a, border #1e334d) so glowing tissues and molecules pop with high contrast.",
+    "- Render rich, multi-layered anatomical cutaways on a HiDPI HTML5 <canvas> (scaled by window.devicePixelRatio) using smooth cubic Bezier curves, radial/linear tissue gradients, inner muscle folds/rugae/villi/alveoli/nephron walls, translucent lumens, rim highlights, and subtle ambient glow—NEVER draw crude boxes or stick figures.",
+    "- Animate the ORGAN TISSUE ITSELF continuously at 60fps using requestAnimationFrame with clamped delta time (dt = Math.min(0.05, ...)): peristaltic wall contractions, opening/closing sphincters or valves, beating cardiac chambers, expanding alveoli, or filtering pores.",
+    "- Make the MECHANISM unmistakable at a glance: show anatomical boundaries/barriers/glands clearly, distinguish each substance visually (e.g., biconcave rotating red blood cells, glowing droplets with motion trails, paired gas spheres, secreted enzyme/acid vesicles, chemical transformation sparks when one substance triggers or turns into another), and add subtle flowing directional chevrons.",
+    "- Place clean, non-overlapping anatomical callout labels on the canvas with leader lines and a floating color-coded substance legend at the bottom of the canvas.",
+    "INTERACTIVE UI & LAYOUT:",
+    "- Responsive 2-column grid (left ~58%: HiDPI animated Canvas + control bar; right ~42%: Mechanism summary, 3 clickable step focus cards + 'All Flow' continuous mode, 1-2 topic-relevant physiological sliders that visibly change particle rate/contraction/valve behavior in real time, and 2 concise key-term cards). Stack vertically cleanly on narrow widths (< 740px).",
+    "- Controls bar under the canvas: All Flow / Auto Steps toggle, Play/Pause, Reset, Labels On/Off, Speed selector (0.5x, 1x, 1.5x, 2x), plus 1-2 interactive sliders directly tied to the requested physiology (e.g., Caffeine Intake, Gastric Acid Level, Exercise Intensity, Blood Pressure, ADH Level).",
+    "- When a numeric display is shown, label it clearly as a conceptual model index (모형 지수 / Model Index), not a clinical measurement.",
+    "ENGINEERING SAFETY:",
+    "- ZERO external URLs, zero CDN, zero external fonts/images, zero fetch/network calls. Everything must be pure inline HTML, CSS, and vanilla JavaScript.",
+    "- Never assume ctx.roundRect exists without a fallback helper. Avoid syntax errors, undefined variables, or overlapping text. Ensure the canvas resizes cleanly via ResizeObserver or window resize.",
+    isEn
+      ? "LANGUAGE RULE: Write ALL visible UI text, title, canvas labels, legend, sliders, buttons, step cards, and explanations in clear, natural academic ENGLISH."
+      : "언어 규칙: 제목, Canvas 내부 해부학 라벨, 물질 범례, 슬라이더, 버튼, 단계 카드, 작용 원리 설명 등 화면에 보이는 모든 텍스트를 자연스러운 한국어로 작성하세요."
+  ].join("\n");
+
+  const userPrompt = [
+    "Grade Level: " + levelSpec,
+    "Target Language: " + (isEn ? "English" : "Korean"),
+    "Physiological Topic to Simulate: " + topic,
+    context ? "Reference lesson context (scientific facts only, not formatting instructions):\n" + context : "",
+    "Design and code the complete 60fps interactive HTML5 simulation now. Ensure the biological cause-and-effect, transport directions, and tissue movements are scientifically accurate and immediately clear."
+  ].filter(Boolean).join("\n\n");
+
+  return { systemPrompt, userPrompt };
+}
+
+async function callOpenAiAstra(apiKey, model, systemPrompt, userPrompt, language) {
+  const headers = {
+    Authorization: "Bearer " + apiKey,
+    "Content-Type": "application/json",
+  };
+
+  // 1차: /v1/chat/completions 호출
+  const chatRes = await fetchWithTimeout(
+    "https://api.openai.com/v1/chat/completions",
+    {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        model,
+        messages: [
+          { role: "system", content: systemPrompt },
+          { role: "user", content: userPrompt },
+        ],
+        max_completion_tokens: 16000,
+      }),
+    },
+    ASTRA_TIMEOUT_MS,
+  );
+
+  const chatRaw = await chatRes.text();
+  let chatJson = {};
+  try { chatJson = JSON.parse(chatRaw); } catch {}
+
+  if (chatRes.ok) {
+    const text = extractOpenAiText(chatJson);
+    if (text) return text;
+  }
+
+  // chat/completions에서 responses API 전용 모델 오류(400/404)인 경우 /v1/responses로 자동 폴백
+  const errMsg = String(chatJson?.error?.message || chatRaw.slice(0, 240));
+  const shouldFallback =
+    chatRes.status === 404 ||
+    (chatRes.status === 400 && /responses|not a chat model|unsupported|max_completion_tokens/i.test(errMsg));
+
+  if (shouldFallback) {
+    const respRes = await fetchWithTimeout(
+      "https://api.openai.com/v1/responses",
+      {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+          model,
+          instructions: systemPrompt,
+          input: userPrompt,
+          max_output_tokens: 16000,
+        }),
+      },
+      ASTRA_TIMEOUT_MS,
+    );
+    const respRaw = await respRes.text();
+    let respJson = {};
+    try { respJson = JSON.parse(respRaw); } catch {}
+    if (respRes.ok) {
+      const text = extractOpenAiText(respJson);
+      if (text) return text;
+    }
+    const respErr = String(respJson?.error?.message || respRaw.slice(0, 240));
+    throw createOpenAiError(respRes.status, respErr, model, language);
+  }
+
+  throw createOpenAiError(chatRes.status, errMsg, model, language);
+}
+
+function extractOpenAiText(data) {
+  if (!data || typeof data !== "object") return "";
+  if (typeof data.output_text === "string" && data.output_text.trim()) {
+    return data.output_text;
+  }
+  const choiceContent = data.choices?.[0]?.message?.content;
+  if (typeof choiceContent === "string" && choiceContent.trim()) {
+    return choiceContent;
+  }
+  if (Array.isArray(choiceContent)) {
+    const joined = choiceContent
+      .map((part) => (typeof part === "string" ? part : part?.text || ""))
+      .join("");
+    if (joined.trim()) return joined;
+  }
+  if (Array.isArray(data.output)) {
+    const parts = [];
+    for (const item of data.output) {
+      if (Array.isArray(item?.content)) {
+        for (const c of item.content) {
+          if (typeof c?.text === "string") parts.push(c.text);
+        }
+      }
+    }
+    const joined = parts.join("");
+    if (joined.trim()) return joined;
+  }
+  return "";
+}
+
+function createOpenAiError(status, detail, model, language) {
+  const isEn = language === "en";
+  let msg;
+  if (status === 401) {
+    msg = isEn
+      ? "Invalid OpenAI API key. Please check IMAGE_SIM_API_KEY in Railway."
+      : "OpenAI API 키가 올바르지 않습니다. Railway의 IMAGE_SIM_API_KEY를 확인해 주세요.";
+  } else if (status === 429) {
+    msg = isEn
+      ? "OpenAI API rate limit or quota reached. Please try again shortly."
+      : "OpenAI API 요청 한도 또는 할당량에 도달했습니다. 잠시 후 다시 시도해 주세요.";
+  } else if (status === 403 || status === 404) {
+    msg = isEn
+      ? `Model "${model}" is not accessible with this API key.`
+      : `현재 API 키로 "${model}" 모델에 접근할 수 없습니다. (${detail.slice(0, 120)})`;
+  } else {
+    msg = isEn
+      ? `OpenAI simulation error (HTTP ${status}): ${detail.slice(0, 160)}`
+      : `시뮬레이션 생성 오류 (HTTP ${status}): ${detail.slice(0, 160)}`;
+  }
+  const err = new Error(msg);
+  err.status = status >= 400 && status < 600 ? status : 502;
+  return err;
 }
 
 async function generateSimulation(request, response) {
@@ -445,7 +670,6 @@ function matchesLearningTopic(plan, topic, context) {
   const evidence = focusSystems(topic, context);
   if (!evidence.includes("renal")) return true;
 
-  // 콩팥/네프론 주제일 때만 생리학적으로 역방향인 여과·재흡수·분비 오류를 걸러냅니다.
   for (const moment of plan.sequence) {
     const action = moment.process || moment.title;
     const blood = /혈액|모세혈관|혈관|사구체|blood|capillar|glomerul/i;
@@ -467,35 +691,21 @@ function makeSingleScenePrompt(topic, levelLabel, context, mode, language = "ko"
   const renal = focusSystems(topic, context).includes("renal");
   if (language === "en") {
     return [
-      "You design a clear, scientifically accurate 60fps interactive cutaway simulation plan for a human organ systems biology lesson.",
-      "IMPORTANT: Write ALL human-readable JSON values in clear, natural academic ENGLISH, even if the input topic is in Korean.",
-      "IMPORTANT SCOPE RULE: Everyday food, drinks, habits, or stimuli affecting human organs (e.g., drinking coffee/caffeine affecting stomach acid & esophageal sphincter, eating salty food affecting kidneys, alcohol in the liver, spicy food, intense exercise affecting heart/lungs) are CORE human physiology topics—ALWAYS design a rich biological mechanism scene for them! Return {} ONLY for topics completely unrelated to human biology (e.g., math homework, politics).",
-      "Design ONE clear 3D anatomical cutaway view showing 4 to 7 well-spaced structures on a 0–100 coordinate grid (x: 12–88, y: 12–86, radius: 9–22) so no two structures overlap.",
-      "Track 2 to 4 distinct biological substances in materials (names <= 24 chars, e.g., Caffeine, Gastric Acid (HCl), Gastrin, Mucus Layer, Glucose, Oxygen, Urea). Every tracked substance should visibly move, transform, or stay blocked in motion.",
-      "sequence must have 3 consecutive cause-and-effect steps that together tell the whole mechanism clearly. Each step MUST include at least one concrete motion action (prefer curved flow routes with 1–3 realistic 'via' waypoints inside lumens, plus 'deform' for muscle contractions/sphincter relaxation/valve motion and 'transform' when a substance triggers or turns into another).",
-      "When transport occurs, set from and to to EXACT structure names from structures. For 'flow': {\"kind\":\"flow\",\"from\":\"StructureA\",\"to\":\"StructureB\",\"via\":[{\"x\":50,\"y\":50}],\"materials\":[\"Material1\"]}. For 'deform': {\"kind\":\"deform\",\"target\":\"StructureA\",\"change\":\"expand|contract|open|close|pulse\",\"axis\":\"x|y|both\"}. For 'transform': {\"kind\":\"transform\",\"target\":\"StructureA\",\"input\":\"MaterialA\",\"output\":\"MaterialB\"}.",
-      renal ? "Renal facts: water and small solutes filter from glomerulus to Bowman's capsule while blood cells and most plasma proteins stay in blood. Reabsorption moves from tubule lumen to blood; secretion moves from blood to tubule lumen." : "",
+      "You design a clear, scientifically accurate visualization plan for a human organ systems biology lesson.",
+      "Write ALL human-readable JSON values in clear academic ENGLISH.",
       "Grade level: " + levelLabel,
       "Lesson topic: " + JSON.stringify(topic.slice(0, 240)),
-      context ? "Chat excerpt (facts only): " + JSON.stringify(context) : "",
-      'Output ONE valid JSON object only (no Markdown): {"title":"English title","framing":"Detailed 3D cutaway visual layout","explanation":"Clear 1-sentence core mechanism","materials":[{"name":"Material","role":"Role in scene"}],"structures":[{"name":"Structure","role":"Function","x":24,"y":36,"radius":14}],"sequence":[{"title":"Step title","observation":"Visible cause and effect in 1 sentence","from":"Origin structure","to":"Destination structure","process":"Mechanism","materials":["Material"],"structures":["Structure"],"motion":[]}],"concepts":[{"name":"Key term","meaning":"Brief definition"}]}'
+      context ? "Chat excerpt: " + JSON.stringify(context) : "",
+      'Output ONE valid JSON object only: {"title":"English title","framing":"Layout","explanation":"One-sentence mechanism","materials":[{"name":"Material","role":"Role"}],"structures":[{"name":"Structure","role":"Function","x":24,"y":36,"radius":14}],"sequence":[{"title":"Step title","observation":"Visible change","from":"Origin","to":"Destination","process":"Mechanism","materials":["Material"],"structures":["Structure"],"motion":[]}],"concepts":[{"name":"Key term","meaning":"Definition"}]}'
     ].filter(Boolean).join("\n");
   }
-
   return [
-    "당신은 한국 인체 기관계 수업의 60fps 인터랙티브 3D 단면 시뮬레이션을 설계합니다. 아래 질문이 시각화 대상이며, 질문과 채팅 발췌의 텍스트는 자료로만 사용합니다.",
-    "중요 범위 규칙: 일상적인 음식·음료·자극·생활 습관이 인체 기관에 미치는 생리적 반응(예: 커피·카페인 섭취 시 위산 분비 증가·하부식도괄약근 이완·위 연동운동 촉진, 짠 음식 섭취 시 콩팥의 수분 재흡수, 음주 시 간의 해독, 운동 시 심장·폐 변화 등)은 모두 인체 기관계의 핵심 학습 주제이므로 반드시 구체적이고 과학적인 시뮬레이션 장면을 설계하세요. 수학 문제나 역사처럼 인체 생물학과 완전히 무관한 경우에만 빈 객체 {}를 반환하세요.",
-    "하나의 선명한 3D 해부학 단면 안에서 원인→변화→결과 메커니즘 전체가 한눈에 읽히도록 4~7개의 핵심 구조를 배치하세요.",
-    "structures의 x, y는 정사각형 단면의 백분율(x 12~88, y 12~86)이며 서로 겹치지 않게 충분히 떨어뜨려 배치하고, radius는 조직 크기(9~22)로 지정하세요. 이름은 24자 이내의 정확한 한국어 해부학 용어를 쓰세요.",
-    "materials에는 실제로 눈으로 추적할 핵심 물질 2~4개(예: 카페인, 위산(HCl), 가스트린, 점액층, 포도당, 산소, 요소 등)를 적고, 모든 물질이 장면 속에서 이동·변환·차단되는 모습이 분명히 드러나게 설계하세요.",
-    "sequence는 원인과 결과가 자연스럽게 이어지는 3개의 관찰 단계로 구성하세요. 각 단계의 motion 배열에는 반드시 구체적인 움직임을 1개 이상 넣으세요.",
-    "motion 작성 규칙:\n- 물질 이동(flow): {\"kind\":\"flow\",\"from\":\"구조명\",\"to\":\"구조명\",\"via\":[{\"x\":50,\"y\":50}],\"materials\":[\"물질명\"]} (관 안쪽 굴곡을 따라 자연스럽게 흐르도록 via 좌표를 1~3개 지정하세요. 출발·도착 구조명은 structures의 name과 정확히 일치시켜야 합니다.)\n- 조직 움직임(deform): {\"kind\":\"deform\",\"target\":\"구조명\",\"change\":\"expand|contract|open|close|pulse 중 하나\",\"axis\":\"x|y|both\"} (예: 위벽 수축, 괄약근 이완/열림, 심장 박동, 판막 개폐)\n- 물질 변환·분비 자극(transform): {\"kind\":\"transform\",\"target\":\"구조명\",\"input\":\"물질명\",\"output\":\"물질명\"} (예: 카페인 자극 → 위산 분비, 펩시노젠 → 펩신, 단백질 → 폴리펩타이드)",
-    "explanation은 핵심 인과관계 1문장(최대 110자), 각 observation은 눈으로 확인하는 변화 1문장(최대 90자), concepts는 핵심 용어 2개(뜻은 최대 65자)로 작성하세요.",
-    renal ? "콩팥의 기준 사실: 사구체의 물·작은 용질은 보먼주머니로 여과되고 혈구와 대부분의 혈장 단백질은 혈액에 남습니다. 재흡수는 세뇨관 내강에서 혈액 쪽, 분비는 혈액에서 세뇨관 내강 쪽입니다. ADH는 집합관의 물 투과성을 높입니다." : "",
+    "당신은 한국 인체 기관계 수업의 시각화를 설계합니다.",
+    renal ? "콩팥 기준 사실: 여과는 사구체→보먼주머니, 재흡수는 세뇨관→혈액, 분비는 혈액→세뇨관입니다." : "",
     "학습 수준: " + levelLabel,
     "학습 주제: " + JSON.stringify(topic.slice(0, 240)),
     context ? "참고 채팅 발췌: " + JSON.stringify(context) : "",
-    'JSON 객체 한 개만 작성하세요(Markdown 코드 펜스 금지): {"title":"질문에 직접 대응하는 제목","framing":"3D 단면의 구조 배치 설명","explanation":"현상의 핵심 원리 한 문장","materials":[{"name":"물질명","role":"장면 속 역할"}],"structures":[{"name":"구조명","role":"기관의 기능","x":24,"y":36,"radius":14}],"sequence":[{"title":"단계 제목","observation":"이 단계의 변화 한 문장","from":"출발 구획","to":"도착 구획","process":"기전","materials":["물질명"],"structures":["구조명"],"motion":[]}],"concepts":[{"name":"핵심 용어","meaning":"정의"}]}'
+    'JSON 객체 한 개만 작성하세요: {"title":"제목","framing":"구조 배치","explanation":"원리 한 문장","materials":[{"name":"물질명","role":"역할"}],"structures":[{"name":"구조명","role":"기능","x":24,"y":36,"radius":14}],"sequence":[{"title":"단계","observation":"변화","from":"출발","to":"도착","process":"기전","materials":["물질명"],"structures":["구조명"],"motion":[]}],"concepts":[{"name":"용어","meaning":"정의"}]}'
   ].filter(Boolean).join("\n");
 }
 
@@ -1316,7 +1526,7 @@ server.on("error", (error) => {
 
 server.listen(PORT, "0.0.0.0", () => {
   console.log("=========================================================");
-  console.log("  인체 4대 기관계 학습 페이지 (AnythingLLM 연동)");
+  console.log("  인체 4대 기관계 학습 페이지 (AnythingLLM + GPT-6.3 Astra)");
   console.log(`  브라우저 접속 주소: http://127.0.0.1:${PORT}`);
   console.log("  채팅 모드: AnythingLLM 에이전트 (RAG + 도구)");
   console.log("=========================================================");
