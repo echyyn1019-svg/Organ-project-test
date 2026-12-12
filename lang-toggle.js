@@ -1,4 +1,4 @@
-// lang-toggle.js - 전체 UI + 확대 관찰 + Canvas 줄바꿈 설명 + AI 시뮬레이션 한/영 전환 모듈
+// lang-toggle.js - 전체 UI + 11개 기관 확대 관찰 + Canvas + AI 시뮬레이션 플레이어 한/영 전환 모듈
 (function () {
   "use strict";
 
@@ -49,6 +49,64 @@
     "소장": "Intestine",
     "소장 (융털)": "Small Intestine (Villi)",
     "방광": "Bladder",
+
+    // 기관 확대 관찰 Canvas 내부 라벨 및 캡션
+    "위벽의 수축": "Stomach Wall Contraction",
+    "위벽의 근육이 물결처럼 수축하면서 음식물을 위액과 섞습니다. 내용물은 걸쭉해진 뒤 조금씩 십이지장으로 이동합니다.": "Muscular waves in the stomach wall contract to mix food with gastric juice. The thickened chyme then moves gradually into the duodenum.",
+    "연동 운동": "Peristalsis",
+    "꿈틀 운동": "Peristalsis",
+    "식도의 연동 운동": "Esophageal Peristalsis",
+    "식도": "Esophagus",
+    "십이지장": "Duodenum",
+    "위액": "Gastric Juice",
+    "음식물": "Food Bolus",
+    "음식물 덩어리": "Food Bolus",
+    "소장 융털": "Intestinal Villi",
+    "융털": "Villi",
+    "모세혈관": "Capillaries",
+    "암죽관": "Lacteal",
+    "수용성 양분": "Water-soluble Nutrients",
+    "지용성 양분": "Fat-soluble Nutrients",
+    "쓸개즙": "Bile",
+    "담즙": "Bile",
+    "쓸개": "Gallbladder",
+    "이자액": "Pancreatic Juice",
+    "이자관": "Pancreatic Duct",
+    "수분 흡수": "Water Absorption",
+    "물 흡수": "Water Absorption",
+    "물 재흡수": "Water Reabsorption",
+    "대변": "Feces",
+    "심방": "Atrium",
+    "심실": "Ventricle",
+    "우심방": "Right Atrium",
+    "우심실": "Right Ventricle",
+    "좌심방": "Left Atrium",
+    "좌심실": "Left Ventricle",
+    "판막": "Valve",
+    "심장 판막": "Heart Valve",
+    "대동맥": "Aorta",
+    "폐동맥": "Pulmonary Artery",
+    "폐정맥": "Pulmonary Vein",
+    "대정맥": "Vena Cava",
+    "동맥": "Artery",
+    "정맥": "Vein",
+    "기관지": "Bronchus",
+    "가로막": "Diaphragm",
+    "횡격막": "Diaphragm",
+    "들숨": "Inhalation",
+    "날숨": "Exhalation",
+    "기체 교환": "Gas Exchange",
+    "확산": "Diffusion",
+    "오줌관": "Ureter",
+    "요관": "Ureter",
+    "요도": "Urethra",
+    "방광 수축": "Bladder Contraction",
+    "배뇨": "Urination",
+    "심장 박동": "Heartbeat",
+    "혈액 흐름": "Blood Flow",
+    "혈류": "Blood Flow",
+    "요소 합성": "Urea Synthesis",
+    "암모니아": "Ammonia",
 
     // 기관 상세 카드 제목 및 버튼
     "📌 구조와 핵심 기능 (고등학교 생명과학)": "📌 Structure & Key Functions (High School Biology)",
@@ -302,6 +360,9 @@
     "어떤 작용을 관찰할까요?": "Which physiological process would you like to observe?",
     "예: 사구체에서 물과 작은 용질이 보먼주머니로 이동하고 적혈구가 혈관에 남는 모습을 보고 싶어요.": "e.g., Water and small solutes filtering from the glomerulus into Bowman's capsule while red blood cells remain in the vessel.",
     "요청한 작용을 한 장면으로 구성하는 중입니다.": "Composing the requested mechanism into a scene...",
+    "GPT Image가 주제에 맞는 그림을 그리고 있습니다.": "GPT Image is drawing an illustration for your topic...",
+    "GPT Image가 움직이는 장면을 만들고 있습니다.": "GPT Image is generating the animated scene...",
+    "GPT Image가 애니메이션을 만들고 있습니다.": "GPT Image is generating the animation...",
     "시뮬레이션을 만들지 못했습니다. 다시 시도해 주세요.": "Failed to create simulation. Please try again.",
     "시뮬레이션을 생성하는 중입니다.": "Generating simulation...",
     "장면을 그리는 중입니다.": "Drawing anatomical illustration...",
@@ -338,6 +399,21 @@
     "답변을 준비하고 있어요…": "Preparing response...",
     "+ 파일": "+ File",
     "보내기": "Send"
+  };
+
+  // 기관 확대 관찰(#focusCaption) 11개 기관별 영문 안전장치 설명
+  const FOCUS_FALLBACK_CAPTIONS = {
+    "Mouth & Esophagus": "Food chewed in the mouth is pushed smoothly down the esophagus to the stomach by wave-like peristalsis.",
+    "Stomach": "Muscular waves in the stomach wall contract to mix food with gastric juice. The thickened chyme then moves gradually into the duodenum.",
+    "Liver": "The liver produces bile to emulsify fats in the duodenum and converts toxic ammonia into urea for excretion.",
+    "Pancreas": "The pancreas secretes digestive enzymes into the small intestine and releases insulin and glucagon to regulate blood glucose.",
+    "Small Intestine (Villi)": "Millions of villi maximize surface area to absorb water-soluble nutrients into capillaries and fat-soluble nutrients into lacteals.",
+    "Colon": "The large intestine absorbs remaining water from undigested residue before forming feces for egestion.",
+    "Heart": "Rhythmic contractions of the atria and ventricles pump blood through pulmonary and systemic circuits while valves prevent backflow.",
+    "Blood Vessels (Arteries·Veins·Capillaries)": "Oxygen, carbon dioxide, and nutrients are exchanged across thin capillary walls between blood and surrounding tissue cells.",
+    "Lungs & Alveoli": "In the alveoli, oxygen diffuses into pulmonary capillaries while carbon dioxide diffuses out into the air to be exhaled.",
+    "Kidney (Nephron)": "Water and small solutes filter from the glomerulus into Bowman's capsule, while blood cells and most plasma proteins remain in blood.",
+    "Bladder": "Urine delivered from the kidneys via the ureters is temporarily stored in the elastic bladder before leaving through the urethra."
   };
 
   // Canvas에서 여러 줄로 나뉘어 그려지는 문장 사전
@@ -424,7 +500,6 @@
     }
   ];
 
-  // DOM 텍스트에도 동일 문장 자동 등록
   for (const p of CANVAS_PARAGRAPHS) {
     if (!EXACT_MAP[p.ko]) EXACT_MAP[p.ko] = p.en;
   }
@@ -432,6 +507,9 @@
   const REGEX_RULES = [
     [/^🔬\s*시뮬레이션으로 보기:\s*/, "🔬 View as Simulation: "],
     [/^⚙️\s*내장 시뮬레이터 열기/, "⚙️ Open Built-in Simulator"],
+    [/^GPT Image가 .*그리고 있습니다\.?$/, "GPT Image is drawing an illustration for your topic..."],
+    [/^GPT Image가 .*만들고 있습니다\.?$/, "GPT Image is generating the animation..."],
+    [/^GPT Image가 .*확인하고 있습니다\.?$/, "Verifying generated GPT Image frames..."],
     [/^(\d+)\s*회\/분$/, "$1 /min"],
     [/^(\d+)\s*mL\/분$/, "$1 mL/min"],
     [/^([0-9.]+)\s*L\/일\s*·\s*지수\s*(\d+)$/, "$1 L/day · Index $2"],
@@ -441,7 +519,7 @@
     [/강조 중$/, "highlighted"]
   ];
 
-  // AI 시뮬레이션 iframe 내부 고정 한글 UI 번역용
+  // AI 시뮬레이션 iframe 내부 고정 한글 UI 및 플레이어 컨트롤 번역용
   const IFRAME_UI_REPLACEMENTS = [
     [">작용 원리<", ">Mechanism<"],
     [">기관·구조<", ">Organs & Structures<"],
@@ -453,13 +531,18 @@
     [">관찰 지점<", ">Observation Points<"],
     [">추적 물질<", ">Tracked Substances<"],
     [">범례<", ">Legend<"],
+    [">처음부터<", ">Restart<"],
+    [">재생 속도<", ">Playback Speed<"],
+    [">재생 속도 ", ">Playback Speed "],
     [">일시정지<", ">Pause<"],
     [">다시 재생<", ">Replay<"],
     [">재생<", ">Play<"],
     ['"일시정지"', '"Pause"'],
     ['"재생"', '"Play"'],
+    ['"처음부터"', '"Restart"'],
     ["'일시정지'", "'Pause'"],
-    ["'재생'", "'Play'"]
+    ["'재생'", "'Play'"],
+    ["'처음부터'", "'Restart'"]
   ];
 
   const PLACEHOLDERS = {
@@ -507,13 +590,15 @@
     return originalFetch.call(this, input, init);
   };
 
-  // 2. AI 시뮬레이션 iframe(srcdoc) 내부 고정 한글 제목·버튼 번역
+  // 2. AI 시뮬레이션 iframe(srcdoc) 내부 고정 한글 제목·버튼·배속 번역
   function translateIframeHtml(html) {
     if (window.currentLang !== "en" || typeof html !== "string") return html;
     let out = html;
     for (const [ko, en] of IFRAME_UI_REPLACEMENTS) {
       out = out.split(ko).join(en);
     }
+    out = out.replace(/>(\s*\d+(?:\.\d+)?)배(\s*)</g, ">$1x$2<");
+    out = out.replace(/재생 속도/g, "Playback Speed");
     return out;
   }
 
@@ -558,7 +643,6 @@
     if (window.currentLang === "en" && typeof text === "string" && /[가-힣]/.test(text)) {
       const norm = text.trim().replace(/\s+/g, " ");
 
-      // 3-1. 줄바꿈된 긴 문장(첫 줄이면 영어 전체를 줄바꿈해 출력, 나머지 줄은 생략)
       for (const p of CANVAS_PARAGRAPHS) {
         if (p.ko.startsWith(norm) && norm.length >= 4) {
           const boxW = maxWidth !== undefined ? maxWidth : (x > 520 ? Math.max(185, 862 - x) : 820);
@@ -569,7 +653,6 @@
         }
       }
 
-      // 3-2. 단문·단계 탭·범례 번역
       const translated = translateString(text);
       if (translated) {
         return maxWidth !== undefined
@@ -585,21 +668,18 @@
   function translateCore(core) {
     if (EXACT_MAP[core]) return EXACT_MAP[core];
 
-    // "<숫자> <단계명>" 패턴 처리 (예: "1 여과", "2 재흡수·분비")
     const numStep = core.match(/^(\d+)\s+(.+)$/);
     if (numStep) {
       const restEn = translateCore(numStep[2].trim());
       if (restEn) return numStep[1] + " " + restEn;
     }
 
-    // "<기관명> 확대 관찰" 패턴 처리
     const closeupMatch = core.match(/^(.+?)\s*확대 관찰$/);
     if (closeupMatch) {
       const organEn = EXACT_MAP[closeupMatch[1].trim()] || closeupMatch[1].trim();
       return organEn + " Close-up";
     }
 
-    // "A · B" 또는 "A·B" 결합 문자열 분할 번역
     if (core.includes(" · ")) {
       const parts = core.split(" · ");
       let anyChanged = false;
@@ -645,6 +725,15 @@
     return translated ? lead + translated + trail : null;
   }
 
+  function getFocusFallbackCaption() {
+    const titleEl = document.getElementById("focusTitle");
+    if (!titleEl) return null;
+    const rawTitle = titleEl.textContent.trim();
+    const cleanEn = rawTitle.replace(/\s*Close-up$/, "").replace(/\s*확대 관찰$/, "").trim();
+    const mappedName = EXACT_MAP[cleanEn] || cleanEn;
+    return FOCUS_FALLBACK_CAPTIONS[mappedName] || null;
+  }
+
   function processTextNode(node) {
     const parent = node.parentElement;
     if (!parent) return;
@@ -654,7 +743,10 @@
     if (window.currentLang === "en") {
       const cur = node.nodeValue;
       if (origTextMap.has(node) && cur === translatedTextMap.get(node)) return;
-      const en = translateString(cur);
+      let en = translateString(cur);
+      if ((!en || /[가-힣]/.test(en)) && parent.id === "focusCaption" && /[가-힣]/.test(cur)) {
+        en = getFocusFallbackCaption() || en;
+      }
       if (en && en !== cur) {
         origTextMap.set(node, cur);
         translatedTextMap.set(node, en);
