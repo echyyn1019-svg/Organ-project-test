@@ -1,4 +1,4 @@
-// lang-toggle.js - 전체 UI + 확대 관찰 + Canvas + AI 시뮬레이션 iframe 한/영 전환 모듈
+// lang-toggle.js - 전체 UI + 확대 관찰 + Canvas 줄바꿈 설명 + AI 시뮬레이션 한/영 전환 모듈
 (function () {
   "use strict";
 
@@ -211,15 +211,44 @@
     "💧 항이뇨호르몬(ADH) 분비량": "💧 ADH Secretion Level",
     "💧 몸의 물 보존 조절": "💧 Body Water Conservation",
 
-    // Canvas 시뮬레이터 내부 텍스트 및 확대 관찰 캡션
+    // Canvas 시뮬레이터 내부 텍스트·단계 탭·범례
+    "지금 보는 과정": "Current Process",
     "온몸을 잇는 네 기관계": "Four Integrated Organ Systems",
     "폐포와 조직의 기체 교환": "Alveolar & Tissue Gas Exchange",
     "네프론이 만드는 소변": "Urine Formation in the Nephron",
     "학습 모형": "Conceptual Model",
+    "여과": "Filtration",
+    "재흡수": "Reabsorption",
+    "분비": "Secretion",
+    "재흡수·분비": "Reabsorption·Secretion",
+    "수분 조절": "Water Balance",
+    "물 조절": "Water Balance",
+    "소화·흡수": "Digestion·Absorption",
+    "양분 흡수": "Nutrient Absorption",
+    "산소 운반": "O₂ Transport",
+    "기체 운반": "Gas Transport",
+    "노폐물 배설": "Waste Excretion",
+    "폐포 교환": "Alveolar Exchange",
+    "조직 교환": "Tissue Exchange",
+    "적혈구": "Red Blood Cells",
+    "물": "Water",
+    "수분": "Water",
+    "작은 용질": "Small Solutes",
+    "포도당": "Glucose",
+    "아미노산": "Amino Acids",
+    "양분": "Nutrients",
+    "영양소": "Nutrients",
+    "요소": "Urea",
+    "노폐물": "Wastes",
+    "단백질": "Proteins",
+    "혈장 단백질": "Plasma Proteins",
+    "혈구": "Blood Cells",
+    "무기염류": "Minerals",
     "양분 이동": "Nutrient Flow",
     "간문맥": "Hepatic Portal Vein",
     "산소를 실은 혈액": "Oxygen-rich Blood",
     "산소가 많은 혈액": "Oxygenated Blood",
+    "산소가 적은 혈액": "Deoxygenated Blood",
     "혈액 속 노폐물": "Wastes in Blood",
     "혈액 속 요소": "Urea in Blood",
     "소화관·간": "GI Tract · Liver",
@@ -229,6 +258,7 @@
     "조직 세포": "Tissue Cells",
     "산소": "Oxygen",
     "이산화탄소": "CO₂",
+    "이산화 탄소": "CO₂",
     "폐 주변 혈관": "Lung Capillaries",
     "폐 모세혈관": "Pulmonary Capillaries",
     "조직 주변 혈관": "Tissue Capillaries",
@@ -245,43 +275,26 @@
     "오줌 모으는 관": "Collecting Duct",
     "집합관": "Collecting Duct",
     "오줌": "Urine",
+    "소변": "Urine",
 
     "소장에서 간으로": "Small Intestine to Liver",
-    "소장의 융털에서 흡수된 포도당과 아미노산은 간문맥을 따라 간으로 이동합니다.": "Glucose and amino acids absorbed in villi travel to the liver via the hepatic portal vein.",
     "숨에서 근육으로": "Lungs to Muscles",
-    "폐에서 혈액에 들어온 산소는 심장의 펌프 작용으로 몸의 세포에 도달합니다.": "Oxygen entering the blood in the lungs is pumped by the heart to body cells.",
     "간에서 콩팥으로": "Liver to Kidneys",
-    "간에서 만들어진 요소는 혈액을 따라 콩팥으로 이동하고 일부가 소변에 섞여 배출됩니다.": "Urea made in the liver travels via blood to the kidneys and is excreted in urine.",
     "폐포에 들어온 산소": "Oxygen Entering Alveoli",
-    "폐포의 산소는 혈액으로 확산하고, 혈액의 이산화 탄소는 폐포로 확산합니다.": "Oxygen diffuses from alveoli into blood, while CO₂ diffuses from blood into alveoli.",
     "혈액을 따라 이동": "Transport Through Blood",
-    "적혈구 속 헤모글로빈은 산소를 싣고 온몸의 모세혈관으로 이동합니다.": "Hemoglobin in red blood cells carries oxygen to capillaries throughout the body.",
     "조직에서의 교환": "Exchange at Tissues",
-    "산소는 조직으로, 조직에서 생긴 이산화 탄소는 혈액으로 확산합니다.": "Oxygen diffuses into tissues, while CO₂ produced by tissues diffuses into blood.",
     "사구체에서 여과": "Filtration at Glomerulus",
-    "물과 작은 용질은 보먼주머니로 이동합니다. 적혈구와 대부분의 단백질은 혈관에 남습니다.": "Water and small solutes filter into Bowman's capsule; RBCs and most proteins stay in blood.",
     "세뇨관의 재흡수와 분비": "Reabsorption & Secretion",
-    "물과 포도당 등이 혈액으로 돌아오고, 일부 물질은 혈액에서 세뇨관으로 들어갑니다.": "Water and glucose return to blood, while certain wastes are secreted into the tubule.",
     "집합관에서 물 조절": "Water Regulation in Collecting Duct",
-    "ADH가 많을수록 집합관의 물 재흡수가 늘고 소변량이 줄어드는 경향이 있습니다.": "Higher ADH increases water reabsorption in the collecting duct, reducing urine volume.",
-    "소장에서 흡수된 양분은 혈액을 따라 간으로 이동합니다.": "Nutrients absorbed in the small intestine travel through blood to the liver.",
     "숨에서 온몸으로": "Lungs to Whole Body",
-    "폐에 들어온 산소는 혈액을 타고 온몸의 세포로 이동합니다.": "Oxygen entering the lungs travels through blood to cells across the body.",
-    "간에서 만들어진 노폐물은 혈액을 따라 콩팥으로 이동해 오줌으로 나갑니다.": "Wastes made in the liver travel through blood to the kidneys and leave as urine.",
     "폐에서 산소가 이동": "Gas Movement in Lungs",
-    "산소는 폐포에서 혈액으로, 이산화탄소는 혈액에서 폐포로 이동합니다.": "Oxygen moves from alveoli to blood, and carbon dioxide moves from blood to alveoli.",
     "혈액이 기체를 운반": "Blood Transports Gases",
-    "적혈구는 산소를 싣고 온몸의 혈관을 따라 이동합니다.": "Red blood cells carry oxygen through blood vessels across the body.",
     "조직에서 기체가 이동": "Gas Movement in Tissues",
-    "산소는 혈액에서 세포로, 이산화탄소는 세포에서 혈액으로 이동합니다.": "Oxygen moves from blood to cells, and carbon dioxide moves from cells to blood.",
     "혈액을 거르기": "Filtering the Blood",
-    "물과 작은 물질은 콩팥의 여과 부분으로 이동하고, 혈구와 대부분의 단백질은 혈액에 남습니다.": "Water and small solutes are filtered in the kidney, while blood cells and most proteins stay in blood.",
     "필요한 물질을 되돌려 보내기": "Reabsorbing Needed Substances",
-    "필요한 물과 물질은 혈액으로 돌아가고, 일부 노폐물은 관 안으로 들어옵니다.": "Needed water and substances return to blood, while some wastes enter the tubule.",
     "오줌의 양 조절": "Adjusting Urine Volume",
-    "몸에 물이 부족하면 물을 더 되돌려 보내 오줌량이 줄어드는 경향이 있습니다.": "When the body lacks water, more water is reabsorbed, reducing urine volume.",
 
-    // AI 시뮬레이션 탭, 대기 상태 및 다이얼로그
+    // AI 시뮬레이션 탭, 대기 상태, 오류 및 다이얼로그
     "시뮬레이션 만들기": "Create Simulation",
     "관찰할 기관과 움직임을 입력하세요.": "Enter the organ and physiological motion to observe.",
     "🔄 다시 생성": "🔄 Regenerate",
@@ -289,6 +302,7 @@
     "어떤 작용을 관찰할까요?": "Which physiological process would you like to observe?",
     "예: 사구체에서 물과 작은 용질이 보먼주머니로 이동하고 적혈구가 혈관에 남는 모습을 보고 싶어요.": "e.g., Water and small solutes filtering from the glomerulus into Bowman's capsule while red blood cells remain in the vessel.",
     "요청한 작용을 한 장면으로 구성하는 중입니다.": "Composing the requested mechanism into a scene...",
+    "시뮬레이션을 만들지 못했습니다. 다시 시도해 주세요.": "Failed to create simulation. Please try again.",
     "시뮬레이션을 생성하는 중입니다.": "Generating simulation...",
     "장면을 그리는 중입니다.": "Drawing anatomical illustration...",
     "애니메이션을 만드는 중입니다.": "Generating animation...",
@@ -325,6 +339,95 @@
     "+ 파일": "+ File",
     "보내기": "Send"
   };
+
+  // Canvas에서 여러 줄로 나뉘어 그려지는 문장 사전
+  const CANVAS_PARAGRAPHS = [
+    {
+      ko: "혈압에 의해 물과 포도당, 요소 같은 작은 물질이 여과막을 지나 보먼주머니로 이동합니다. 혈구와 대부분의 단백질은 혈관에 남습니다.",
+      en: "Blood pressure pushes water, glucose, and urea into Bowman's capsule, while blood cells and most proteins stay in blood."
+    },
+    {
+      ko: "물·작은 용질이 혈관 밖으로 나오는 위치를 보세요.",
+      en: "Watch where water and small solutes exit the blood vessel."
+    },
+    {
+      ko: "소장의 융털에서 흡수된 포도당과 아미노산은 간문맥을 따라 간으로 이동합니다.",
+      en: "Glucose and amino acids absorbed in villi travel to the liver via the hepatic portal vein."
+    },
+    {
+      ko: "폐에서 혈액에 들어온 산소는 심장의 펌프 작용으로 몸의 세포에 도달합니다.",
+      en: "Oxygen entering blood in the lungs is pumped by the heart to body cells."
+    },
+    {
+      ko: "간에서 만들어진 요소는 혈액을 따라 콩팥으로 이동하고 일부가 소변에 섞여 배출됩니다.",
+      en: "Urea made in the liver travels via blood to the kidneys and is excreted in urine."
+    },
+    {
+      ko: "폐포의 산소는 혈액으로 확산하고, 혈액의 이산화 탄소는 폐포로 확산합니다.",
+      en: "Oxygen diffuses from alveoli into blood, while CO₂ diffuses from blood into alveoli."
+    },
+    {
+      ko: "적혈구 속 헤모글로빈은 산소를 싣고 온몸의 모세혈관으로 이동합니다.",
+      en: "Hemoglobin in red blood cells carries oxygen to capillaries throughout the body."
+    },
+    {
+      ko: "산소는 조직으로, 조직에서 생긴 이산화 탄소는 혈액으로 확산합니다.",
+      en: "Oxygen diffuses into tissues, while CO₂ from tissues diffuses into blood."
+    },
+    {
+      ko: "물과 작은 용질은 보먼주머니로 이동합니다. 적혈구와 대부분의 단백질은 혈관에 남습니다.",
+      en: "Water and small solutes filter into Bowman's capsule; RBCs and most proteins stay in blood."
+    },
+    {
+      ko: "물과 포도당 등이 혈액으로 돌아오고, 일부 물질은 혈액에서 세뇨관으로 들어갑니다.",
+      en: "Water and glucose return to blood, while certain wastes are secreted into the tubule."
+    },
+    {
+      ko: "ADH가 많을수록 집합관의 물 재흡수가 늘고 소변량이 줄어드는 경향이 있습니다.",
+      en: "Higher ADH increases water reabsorption in the collecting duct, reducing urine volume."
+    },
+    {
+      ko: "소장에서 흡수된 양분은 혈액을 따라 간으로 이동합니다.",
+      en: "Nutrients absorbed in the small intestine travel through blood to the liver."
+    },
+    {
+      ko: "폐에 들어온 산소는 혈액을 타고 온몸의 세포로 이동합니다.",
+      en: "Oxygen entering the lungs travels through blood to cells across the body."
+    },
+    {
+      ko: "간에서 만들어진 노폐물은 혈액을 따라 콩팥으로 이동해 오줌으로 나갑니다.",
+      en: "Wastes made in the liver travel through blood to the kidneys and leave as urine."
+    },
+    {
+      ko: "산소는 폐포에서 혈액으로, 이산화탄소는 혈액에서 폐포로 이동합니다.",
+      en: "Oxygen moves from alveoli to blood, and carbon dioxide moves from blood to alveoli."
+    },
+    {
+      ko: "적혈구는 산소를 싣고 온몸의 혈관을 따라 이동합니다.",
+      en: "Red blood cells carry oxygen through blood vessels across the body."
+    },
+    {
+      ko: "산소는 혈액에서 세포로, 이산화탄소는 세포에서 혈액으로 이동합니다.",
+      en: "Oxygen moves from blood to cells, and carbon dioxide moves from cells to blood."
+    },
+    {
+      ko: "물과 작은 물질은 콩팥의 여과 부분으로 이동하고, 혈구와 대부분의 단백질은 혈액에 남습니다.",
+      en: "Water and small solutes are filtered in the kidney, while blood cells and most proteins stay in blood."
+    },
+    {
+      ko: "필요한 물과 물질은 혈액으로 돌아가고, 일부 노폐물은 관 안으로 들어옵니다.",
+      en: "Needed water and substances return to blood, while some wastes enter the tubule."
+    },
+    {
+      ko: "몸에 물이 부족하면 물을 더 되돌려 보내 오줌량이 줄어드는 경향이 있습니다.",
+      en: "When the body lacks water, more water is reabsorbed, reducing urine volume."
+    }
+  ];
+
+  // DOM 텍스트에도 동일 문장 자동 등록
+  for (const p of CANVAS_PARAGRAPHS) {
+    if (!EXACT_MAP[p.ko]) EXACT_MAP[p.ko] = p.en;
+  }
 
   const REGEX_RULES = [
     [/^🔬\s*시뮬레이션으로 보기:\s*/, "🔬 View as Simulation: "],
@@ -430,15 +533,47 @@
     return origSetAttr.call(this, name, value);
   };
 
-  // 3. Canvas 시뮬레이터 내부 한글 텍스트 실시간 번역
+  // 3. Canvas 시뮬레이터 내부 한글 텍스트 실시간 번역 (줄바꿈 문장 포함)
   const origFillText = CanvasRenderingContext2D.prototype.fillText;
+  function drawWrappedEnglish(ctx, text, x, y, boxWidth) {
+    const fsMatch = String(ctx.font || "").match(/(\d+(?:\.\d+)?)px/);
+    const fs = fsMatch ? parseFloat(fsMatch[1]) : 14;
+    const lh = Math.round(fs * 1.42);
+    let line = "";
+    let curY = y;
+    for (const word of text.split(" ")) {
+      const next = line ? line + " " + word : word;
+      if (line && ctx.measureText(next).width > boxWidth) {
+        origFillText.call(ctx, line, x, curY);
+        curY += lh;
+        line = word;
+      } else {
+        line = next;
+      }
+    }
+    if (line) origFillText.call(ctx, line, x, curY);
+  }
+
   CanvasRenderingContext2D.prototype.fillText = function (text, x, y, maxWidth) {
     if (window.currentLang === "en" && typeof text === "string" && /[가-힣]/.test(text)) {
+      const norm = text.trim().replace(/\s+/g, " ");
+
+      // 3-1. 줄바꿈된 긴 문장(첫 줄이면 영어 전체를 줄바꿈해 출력, 나머지 줄은 생략)
+      for (const p of CANVAS_PARAGRAPHS) {
+        if (p.ko.startsWith(norm) && norm.length >= 4) {
+          const boxW = maxWidth !== undefined ? maxWidth : (x > 520 ? Math.max(185, 862 - x) : 820);
+          return drawWrappedEnglish(this, p.en, x, y, boxW);
+        }
+        if (p.ko.includes(norm) && !p.ko.startsWith(norm)) {
+          return;
+        }
+      }
+
+      // 3-2. 단문·단계 탭·범례 번역
       const translated = translateString(text);
       if (translated) {
-        const limit = maxWidth !== undefined ? maxWidth : (x === 32 && y >= 475 ? 836 : undefined);
-        return limit !== undefined
-          ? origFillText.call(this, translated, x, y, limit)
+        return maxWidth !== undefined
+          ? origFillText.call(this, translated, x, y, maxWidth)
           : origFillText.call(this, translated, x, y);
       }
     }
@@ -450,6 +585,13 @@
   function translateCore(core) {
     if (EXACT_MAP[core]) return EXACT_MAP[core];
 
+    // "<숫자> <단계명>" 패턴 처리 (예: "1 여과", "2 재흡수·분비")
+    const numStep = core.match(/^(\d+)\s+(.+)$/);
+    if (numStep) {
+      const restEn = translateCore(numStep[2].trim());
+      if (restEn) return numStep[1] + " " + restEn;
+    }
+
     // "<기관명> 확대 관찰" 패턴 처리
     const closeupMatch = core.match(/^(.+?)\s*확대 관찰$/);
     if (closeupMatch) {
@@ -457,13 +599,25 @@
       return organEn + " Close-up";
     }
 
-    // "A · B" 결합 문자열(확대 관찰 자막, 주제 표시 등) 분할 번역
+    // "A · B" 또는 "A·B" 결합 문자열 분할 번역
     if (core.includes(" · ")) {
       const parts = core.split(" · ");
       let anyChanged = false;
       const mapped = parts.map((p) => {
         const t = translateCore(p.trim());
         if (t !== null) {
+          anyChanged = true;
+          return t;
+        }
+        return p;
+      });
+      if (anyChanged) return mapped.join(" · ");
+    } else if (core.includes("·")) {
+      const parts = core.split("·");
+      let anyChanged = false;
+      const mapped = parts.map((p) => {
+        const t = EXACT_MAP[p.trim()];
+        if (t) {
           anyChanged = true;
           return t;
         }
