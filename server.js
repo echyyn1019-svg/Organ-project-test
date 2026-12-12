@@ -442,17 +442,29 @@ function focusSystems(topic, context) {
 }
 
 function matchesLearningTopic(plan, topic, context) {
-  const requested = learningSystems(topic);
-  const referenced = learningSystems(context);
   const evidence = focusSystems(topic, context);
   const heading = learningSystems(plan.title);
   const structures = learningSystems(plan.structures.map(item => item.name).join(" "));
   const pictured = [...structures, ...learningSystems(plan.framing)];
-  if (evidence.length && !pictured.some(system => evidence.includes(system))) return false;
-  if (evidence.length && heading.length && !heading.some(system => evidence.includes(system))) return false;
-  if (requested.length === 1 &&
-      [...heading, ...structures].some(system => !requested.includes(system) && !referenced.includes(system))) return false;
+  if (evidence.length && !pictured.some(system => evidence.includes(system)) && !heading.some(system => evidence.includes(system))) return false;
   if (!evidence.includes("renal")) return true;
+
+  for (const moment of plan.sequence) {
+    const action = moment.process || moment.title;
+    const blood = /혈액|모세혈관|혈관|사구체/;
+    const tubule = /세뇨관|헨레|집합관/;
+    const capsule = /보[먼만]주머니/;
+    const routes = [moment, ...(moment.motion || []).filter(item => item.kind === "flow")];
+    for (const route of routes) {
+      if (/여과/.test(action) && capsule.test(route.from) && blood.test(route.to)) return false;
+      if (route.kind === "flow" && /여과/.test(action) && blood.test(route.from) && capsule.test(route.to) &&
+          route.materials.some(material => /적혈구|백혈구|혈소판|혈구|혈장\s*단백질|알부민/.test(material))) return false;
+      if (/재흡수/.test(action) && !/분비/.test(action) && blood.test(route.from) && tubule.test(route.to)) return false;
+      if (/분비/.test(action) && !/재흡수/.test(action) && tubule.test(route.from) && blood.test(route.to)) return false;
+    }
+  }
+  return true;
+}
 
   for (const moment of plan.sequence) {
     const action = moment.process || moment.title;
