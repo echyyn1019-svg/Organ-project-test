@@ -1,4 +1,4 @@
-// lang-toggle.js - 한/영 전환 + GPT-6.3 Astra 60fps 메커니즘 시뮬레이션 직결 모듈
+// lang-toggle.js - 한/영 전환 + GPT-6.3 Astra 90초 비동기 스트리밍 폴링 모듈
 (function () {
   "use strict";
 
@@ -8,14 +8,12 @@
     "AnythingLLM 모델": "AnythingLLM Model",
     "AnythingLLM 연결됨": "AnythingLLM Connected",
     "연결 상태 확인 중…": "Checking connection…",
-
     "🫀 인체 탐색": "🫀 Body Explorer",
     "⚙️ 통합 시뮬레이터": "⚙️ Integrated Simulator",
     "✨ AI 시뮬레이션": "✨ AI Simulation",
     "4대 기관계 탐색": "4 Organ Systems Explorer",
     "내장 상호작용 시뮬레이터": "Built-in Interactive Simulator",
     "기관계 작용과 관찰": "Organ System Mechanisms",
-
     "전체 보기": "All Systems",
     "소화계": "Digestive",
     "순환계": "Circulatory",
@@ -28,7 +26,6 @@
     "인체 도해로 돌아가기": "Back to Body Diagram",
     "일시정지": "Pause",
     "재생": "Play",
-
     "입·식도": "Mouth",
     "입과 식도": "Mouth & Esophagus",
     "폐": "Lungs",
@@ -45,95 +42,17 @@
     "소장": "Intestine",
     "소장 (융털)": "Small Intestine (Villi)",
     "방광": "Bladder",
-
     "위벽의 수축": "Stomach Wall Contraction",
     "위벽의 근육이 물결처럼 수축하면서 음식물을 위액과 섞습니다. 내용물은 걸쭉해진 뒤 조금씩 십이지장으로 이동합니다.": "Muscular waves in the stomach wall contract to mix food with gastric juice. The thickened chyme then moves gradually into the duodenum.",
     "융털 속 모세혈관": "Villus Capillaries",
     "융털 속 암죽관": "Villus Lacteal",
     "혈액을 받아들임": "Receives Blood",
     "혈액을 내보냄": "Pumps Blood Out",
-    "혈액이 들어옴": "Blood Enters",
-    "혈액이 나감": "Blood Exits",
     "소변 저장": "Urine Storage",
     "오줌 저장": "Urine Storage",
-    "소변 배출": "Urine Release",
-    "오줌 배출": "Urine Release",
-    "방광에 모임": "Collects in Bladder",
     "연동 운동": "Peristalsis",
     "꿈틀 운동": "Peristalsis",
     "식도의 연동 운동": "Esophageal Peristalsis",
-    "식도 연동 운동": "Esophageal Peristalsis",
-    "삼킴과 이동": "Swallowing & Transit",
-    "음식물 이동": "Food Transit",
-    "식도": "Esophagus",
-    "십이지장": "Duodenum",
-    "위액": "Gastric Juice",
-    "음식물": "Food Bolus",
-    "음식물 덩어리": "Food Bolus",
-    "소장 융털": "Intestinal Villi",
-    "융털": "Villi",
-    "모세혈관": "Capillaries",
-    "암죽관": "Lacteal",
-    "수용성 양분": "Water-soluble Nutrients",
-    "지용성 양분": "Fat-soluble Nutrients",
-    "쓸개즙": "Bile",
-    "쓸개즙 분비": "Bile Secretion",
-    "쓸개즙 저장": "Bile Storage",
-    "담즙": "Bile",
-    "담즙 분비": "Bile Secretion",
-    "쓸개": "Gallbladder",
-    "이자액": "Pancreatic Juice",
-    "이자액 분비": "Pancreatic Juice Secretion",
-    "소화액 분비": "Digestive Juice Secretion",
-    "이자관": "Pancreatic Duct",
-    "수분 흡수": "Water Absorption",
-    "물 흡수": "Water Absorption",
-    "대장의 물 흡수": "Water Absorption in Colon",
-    "물 재흡수": "Water Reabsorption",
-    "수분 재흡수": "Water Reabsorption",
-    "대변": "Feces",
-    "심방": "Atrium",
-    "심실": "Ventricle",
-    "우심방": "Right Atrium",
-    "우심실": "Right Ventricle",
-    "좌심방": "Left Atrium",
-    "좌심실": "Left Ventricle",
-    "판막": "Valve",
-    "심장 판막": "Heart Valve",
-    "심장 수축": "Heart Contraction",
-    "심장 이완": "Heart Relaxation",
-    "심장 박동": "Heartbeat",
-    "대동맥": "Aorta",
-    "폐동맥": "Pulmonary Artery",
-    "폐정맥": "Pulmonary Vein",
-    "대정맥": "Vena Cava",
-    "동맥": "Artery",
-    "정맥": "Vein",
-    "기관지": "Bronchus",
-    "가로막": "Diaphragm",
-    "횡격막": "Diaphragm",
-    "들숨": "Inhalation",
-    "날숨": "Exhalation",
-    "기체 교환": "Gas Exchange",
-    "기체 확산": "Gas Diffusion",
-    "확산": "Diffusion",
-    "산소 유입": "O₂ Uptake",
-    "산소 이동": "O₂ Transfer",
-    "이산화탄소 배출": "CO₂ Release",
-    "이산화탄소 이동": "CO₂ Transfer",
-    "폐포와 모세혈관": "Alveoli & Capillaries",
-    "모세혈관 물질 교환": "Capillary Exchange",
-    "오줌관": "Ureter",
-    "요관": "Ureter",
-    "요도": "Urethra",
-    "방광 수축": "Bladder Contraction",
-    "배뇨": "Urination",
-    "혈액 흐름": "Blood Flow",
-    "혈액 순환": "Blood Circulation",
-    "혈류": "Blood Flow",
-    "요소 합성": "Urea Synthesis",
-    "암모니아": "Ammonia",
-
     "📌 구조와 핵심 기능 (고등학교 생명과학)": "📌 Structure & Key Functions (High School Biology)",
     "📌 구조와 핵심 기능 (중학교 과학)": "📌 Structure & Key Functions (Middle School Science)",
     "🔗 다른 기관계와의 상호작용": "🔗 Interactions with Other Systems",
@@ -141,7 +60,6 @@
     "💬 AI에게 질문하기": "💬 Ask AI Tutor",
     "⚙️ 내장 시뮬레이션": "⚙️ Built-in Sim",
     "✨ AI 맞춤 시뮬레이션": "✨ AI Custom Sim",
-
     "입: 저작 운동(기계적 소화)으로 음식물 표면적을 넓히고, 침샘의 아밀레이스가 녹말을 엿당으로 분해합니다.": "Mouth: Mechanical chewing increases food surface area, while salivary amylase breaks starch into maltose.",
     "식도: 꿈틀(연동) 운동으로 음식물 덩어리를 위까지 이동시킵니다.": "Esophagus: Peristaltic contractions push the food bolus down into the stomach.",
     "탄수화물의 초기 분해를 시작해 이후 소장에서 포도당으로 최종 흡수되어 순환계로 들어갈 준비를 합니다.": "Begins carbohydrate breakdown so glucose can later be absorbed in the small intestine and enter the circulatory system.",
@@ -181,59 +99,14 @@
     "흡수한 산소(O₂)를 순환계 혈액에 실어 조직 세포의 세포호흡에 공급하고, 세포호흡 산물인 이산화탄소(CO₂)와 수증기를 체외로 내보냅니다.": "Delivers absorbed O₂ via blood for cellular respiration and expels CO₂ and water vapor.",
     "기체 교환은 능동 수송이 아니라 분압이 높은 곳에서 낮은 곳으로 이동하는 단순 확산입니다.": "Gas exchange is passive simple diffusion from high to low partial pressure, not active transport.",
     "구조적·기능적 단위인 네프론(사구체 + 보먼주머니 + 세뇨관)에서 여과 → 재흡수 → 분비 과정을 거쳐 오줌을 생성합니다.": "Nephrons (glomerulus, Bowman's capsule, renal tubule) produce urine through filtration, reabsorption, and secretion.",
-    "여과: 압력 차로 물과 포도당·아미노산·요소 같은 작은 용질이 보먼주머니로 이동합니다. 혈구와 대부분의 혈장 단백질은 혈액에 남습니다.": "Filtration: Pressure pushes water and small solutes (glucose, amino acids, urea) into Bowman's capsule; blood cells and most proteins stay in blood.",
+    "여과: 압력 차로 물과 포도당·아미노산·요소 같은 작은 용질이 보먼주머니로 이동합니다. 혈구와 대부분의 혈장 단백질은 혈액에 남습니다.": "Filtration: Pressure pushes water and small solutes into Bowman's capsule; blood cells and most proteins stay in blood.",
     "재흡수: 세뇨관 내강의 포도당·아미노산은 정상적으로 거의 모두 혈액 쪽으로 돌아가고, 물·무기염류는 몸의 필요에 따라 재흡수됩니다. 분비: 혈액 쪽의 일부 이온과 물질이 세뇨관 내강으로 이동합니다.": "Reabsorption returns almost all glucose/amino acids and needed water/salts to blood; secretion moves select ions and wastes into the tubule.",
     "순환계 콩팥 동맥으로 들어온 혈액에서 간이 합성한 요소와 과잉 수분·무기염류를 걸러내어 체액의 삼투압과 항상성을 유지합니다.": "Filters liver-produced urea and excess water/salts from renal artery blood to maintain osmotic balance and homeostasis.",
-    "혈장 단백질은 대부분 여과 장벽을 통과하지 못합니다. 포도당은 여과되지만, 정상 조건에서는 세뇨관에서 거의 모두 재흡수됩니다.": "Most plasma proteins cannot cross the filtration barrier. Glucose is filtered but normally almost completely reabsorbed in the tubule.",
+    "혈장 단백질은 대부분 여과 장벽을 통과하지 못합니다. 포도당은 여과되지만, 정상 조건에서는 세뇨관에서 거의 모두 재흡수됩니다.": "Most plasma proteins cannot cross the filtration barrier. Glucose is filtered but normally almost completely reabsorbed.",
     "콩팥에서 만들어진 오줌이 오줌관(수뇨관)을 따라 내려와 일시적으로 저장되는 주머니 모양의 기관입니다.": "A muscular sac that temporarily stores urine delivered from the kidneys via the ureters.",
     "일정량 이상 차면 신축성 있는 근육벽의 수축과 요도를 통해 몸 밖으로 배설됩니다.": "When filled, contraction of the elastic muscular wall expels urine out through the urethra.",
     "콩팥에서 최종 농축·생성된 오줌을 보관했다가 배출함으로써 배설계의 최종 단계를 마무리합니다.": "Completes the final stage of the excretory system by storing and releasing concentrated urine.",
     "오줌의 성분 조절(재흡수·분비)은 콩팥의 세뇨관과 집합관에서 끝나며, 방광은 저장과 배출을 담당합니다.": "Urine composition is finalized in the kidney tubules and collecting ducts; the bladder only stores and releases urine.",
-
-    "이와 혀가 음식물을 잘게 부수고 섞습니다. 침은 녹말의 소화를 시작합니다.": "Teeth and tongue break down and mix food; saliva begins starch digestion.",
-    "식도는 음식물을 위로 보내는 관이며, 벽의 꿈틀 운동(연동 운동)으로 음식물이 이동합니다.": "The esophagus is a tube that moves food to the stomach through peristaltic waves.",
-    "음식물이 잘게 부서지고 소화되면 소장에서 양분이 흡수되어 혈액을 통해 온몸으로 이동합니다.": "Once broken down and digested, nutrients are absorbed in the small intestine and carried by blood.",
-    "음식물이 식도를 내려가는 것은 중력만으로 되는 것이 아니라 식도 벽의 움직임도 돕습니다.": "Food moves down the esophagus not just by gravity, but also by muscular waves of the esophageal wall.",
-    "위는 음식물을 잠시 저장하고 근육 운동으로 섞습니다.": "The stomach temporarily stores food and mixes it using muscular contractions.",
-    "위액은 음식물 소화를 돕고, 단백질 소화가 시작됩니다.": "Gastric juice helps digest food and starts breaking down proteins.",
-    "위에서 더 잘게 섞인 음식물은 소장으로 이동하고, 소장에서 양분이 흡수됩니다.": "Well-mixed food moves from the stomach to the small intestine, where nutrients are absorbed.",
-    "음식물은 위에서 모두 흡수되는 것이 아니라 대부분 소장에서 양분으로 흡수됩니다.": "Most nutrients are absorbed in the small intestine rather than the stomach.",
-    "간은 담즙을 만들어 지방이 소화되기 쉽게 도우며, 담즙은 쓸개에 저장되었다가 소장으로 나옵니다.": "The liver produces bile (stored in the gallbladder) to help break down fats in the small intestine.",
-    "간은 몸에 해로운 암모니아를 오줌으로 내보내기 쉬운 요소로 바꿉니다.": "The liver converts harmful ammonia into urea, which can be safely excreted in urine.",
-    "소장에서 흡수된 양분은 혈액을 통해 간으로 이동할 수 있고, 간에서 만들어진 요소는 혈액을 타고 콩팥으로 이동합니다.": "Nutrients from the small intestine travel to the liver, and urea made in the liver travels via blood to the kidneys.",
-    "담즙은 지방을 잘게 퍼뜨려 소화를 돕지만 소화 효소는 아닙니다. 요소는 간에서 만들어집니다.": "Bile disperses fat droplets to aid digestion, though it is not an enzyme. Urea is made in the liver.",
-    "이자는 소화액을 소장으로 보내 음식물 속 양분이 더 잘 분해되도록 돕습니다.": "The pancreas sends digestive juice to the small intestine to help break down nutrients.",
-    "이자의 소화액은 소장에서 음식물 속 양분을 분해하는 데 도움을 줍니다.": "Pancreatic juice assists in breaking down nutrients inside the small intestine.",
-    "이자에서 나온 소화액은 이자관을 통해 소장으로 이동합니다.": "Digestive juice from the pancreas travels to the small intestine through the pancreatic duct.",
-    "소장에서는 음식물 속 양분이 몸에 흡수될 수 있는 작은 물질로 소화됩니다.": "In the small intestine, food nutrients are digested into small molecules that can be absorbed.",
-    "소장 안쪽의 주름과 융털은 양분을 흡수하는 넓은 표면을 만듭니다.": "Inner folds and villi create a large surface area for absorbing nutrients.",
-    "흡수된 양분은 혈액을 통해 온몸의 세포로 이동해 에너지를 얻거나 몸을 만드는 데 쓰입니다.": "Absorbed nutrients travel via blood to cells to provide energy and build body structures.",
-    "소화는 음식물을 잘게 분해하는 과정이고, 흡수는 분해된 양분이 몸속으로 들어오는 과정입니다.": "Digestion breaks food into smaller pieces; absorption moves those nutrients into the body.",
-    "대장은 소화되고 남은 찌꺼기에서 물을 흡수합니다.": "The large intestine absorbs water from leftover undigested waste.",
-    "남은 찌꺼기는 대변이 되어 항문으로 나갑니다.": "The remaining residue becomes feces and exits through the anus.",
-    "대장이 물을 흡수하면 몸속 수분을 유지하는 데 도움이 됩니다. 대변은 소화되지 않은 찌꺼기입니다.": "Water absorption in the large intestine helps maintain hydration; feces are undigested waste.",
-    "대변이 몸 밖으로 나가는 것은 소화되지 않은 찌꺼기의 ‘배출’이고, 오줌으로 노폐물을 내보내는 ‘배설’과 다릅니다.": "Passing feces is egestion of undigested residue, which differs from excretion of cell wastes in urine.",
-    "심장은 근육으로 된 펌프처럼 수축하고 이완하며 혈액을 움직입니다.": "The heart contracts and relaxes like a muscular pump to circulate blood.",
-    "혈액은 심장에서 폐로 갔다가 다시 심장으로 오고, 심장에서 온몸으로 이동합니다.": "Blood travels from the heart to the lungs and back, then out to the entire body.",
-    "혈액은 폐에서 받은 산소와 소화기관에서 흡수된 양분을 세포로 운반하고, 세포에서 생긴 이산화탄소를 폐 쪽으로 옮깁니다.": "Blood carries oxygen from the lungs and nutrients from digestion to cells, and brings carbon dioxide back to the lungs.",
-    "혈관 이름은 혈액의 색이 아니라 심장에서 나가거나 심장으로 들어오는 방향을 기준으로 붙습니다.": "Blood vessels are named by flow direction (away from or toward the heart), not by blood color.",
-    "동맥은 심장에서 나가는 혈관이고, 정맥은 심장으로 들어오는 혈관입니다.": "Arteries carry blood away from the heart; veins carry blood back to the heart.",
-    "모세혈관은 매우 가늘며 혈액과 세포 사이에서 산소·이산화탄소와 양분이 오갑니다.": "Capillaries are tiny vessels where oxygen, carbon dioxide, and nutrients are exchanged with cells.",
-    "모세혈관은 폐, 소장, 콩팥과 온몸의 세포에서 물질이 교환되는 장소입니다.": "Capillaries are the exchange sites in the lungs, small intestine, kidneys, and body tissues.",
-    "정맥혈도 실제로는 붉은색입니다. 그림에서 파란색은 산소가 적은 혈액을 구분하는 표시입니다.": "Venous blood is actually dark red; blue is only used in diagrams to distinguish oxygen-poor blood.",
-    "숨을 들이쉴 때 갈비뼈와 가로막(횡격막)이 움직이며 공기가 폐로 들어옵니다.": "During inhalation, the ribs and diaphragm move to draw air into the lungs.",
-    "폐포에서 공기 속 산소는 혈액으로 이동하고, 혈액 속 이산화탄소는 폐포로 이동합니다.": "In the alveoli, oxygen moves from air into blood, while carbon dioxide moves from blood into alveoli.",
-    "혈액은 폐에서 받은 산소를 세포로 옮기고, 세포에서 생긴 이산화탄소를 폐로 가져와 숨을 내쉴 때 몸 밖으로 내보냅니다.": "Blood delivers oxygen to cells and carries carbon dioxide back to the lungs to be exhaled.",
-    "날숨에도 산소와 질소, 수증기가 들어 있습니다. 이산화탄소만 나오는 것은 아닙니다.": "Exhaled air still contains oxygen, nitrogen, and water vapor—not only carbon dioxide.",
-    "콩팥은 혈액에서 노폐물과 필요 이상의 물질을 걸러 오줌을 만듭니다.": "Kidneys filter wastes and excess substances from blood to produce urine.",
-    "콩팥의 가느다란 관에서는 몸에 필요한 물과 물질을 다시 흡수하고, 더 내보낼 물질을 오줌 쪽으로 보냅니다.": "Tiny kidney tubules reabsorb needed water and substances while sending extra wastes into urine.",
-    "간에서 만들어진 요소와 몸에 남은 물·염류는 혈액을 타고 콩팥에 도착합니다. 콩팥은 필요한 물질을 되돌려 보내고 노폐물을 오줌으로 내보냅니다.": "Urea from the liver and excess water/salts arrive via blood; kidneys return needed substances and excrete wastes.",
-    "콩팥은 오줌을 만드는 곳이고, 요소는 간에서 만들어져 혈액을 거쳐 콩팥으로 옵니다.": "Kidneys form urine, whereas urea is made in the liver and transported to the kidneys by blood.",
-    "콩팥에서 만들어진 오줌은 오줌관(요관)을 지나 방광에 모입니다.": "Urine produced in the kidneys travels through the ureters to collect in the bladder.",
-    "방광은 오줌을 잠시 저장했다가 요도를 통해 몸 밖으로 내보냅니다.": "The bladder stores urine temporarily before releasing it through the urethra.",
-    "콩팥이 혈액 속 노폐물과 필요 이상의 물질을 걸러 오줌을 만들고, 방광은 오줌이 나가기 전까지 저장합니다.": "Kidneys filter blood to make urine, and the bladder holds it until release.",
-    "방광은 오줌을 저장하는 곳이며, 오줌의 성분을 걸러 만드는 곳은 콩팥입니다.": "The bladder stores urine; the kidneys are where blood is filtered to make urine.",
-
     "① 4대 기관계 통합 작용": "① 4 Organ Systems Integration",
     "② 폐포·조직 기체 교환": "② Alveolar & Tissue Gas Exchange",
     "② 폐와 세포 사이 기체 이동": "② Gas Exchange: Lungs & Cells",
@@ -242,9 +115,8 @@
     "⏸ 일시정지": "⏸ Pause",
     "▶ 재생": "▶ Play",
     "변인을 움직여 기관계 사이의 물질 이동을 살펴보세요. 수치는 실제 측정값이 아닌 개념 모형입니다.": "Adjust variables to observe material flow across organ systems. Values are conceptual model indices, not real measurements.",
-    "중학교 과학 개념 모형입니다. 변인을 바꾸며 기관계 사이의 물질 이동을 관찰하세요. 수치는 실제 측정값이 아닌 모형 지수입니다.": "Middle school conceptual model. Adjust variables to observe material flow across organ systems. Values are model indices, not real measurements.",
-    "고등학교 생명과학 개념 모형입니다. 변인을 바꾸며 기관계 통합과 생리 조절의 경향을 관찰하세요. 수치는 실제 측정값이 아닌 모형 지수입니다.": "High school biology conceptual model. Adjust variables to observe organ system integration and regulation trends. Values are model indices, not real measurements.",
-
+    "중학교 과학 개념 모형입니다. 변인을 바꾸며 기관계 사이의 물질 이동을 관찰하세요. 수치는 실제 측정값이 아닌 모형 지수입니다.": "Middle school conceptual model. Adjust variables to observe material flow across organ systems. Values are model indices.",
+    "고등학교 생명과학 개념 모형입니다. 변인을 바꾸며 기관계 통합과 생리 조절의 경향을 관찰하세요. 수치는 실제 측정값이 아닌 모형 지수입니다.": "High school biology conceptual model. Adjust variables to observe organ system integration and regulation trends.",
     "심박수 (순환계)": "Heart Rate (Circulatory)",
     "호흡수 (호흡계)": "Resp. Rate (Respiratory)",
     "세포호흡 ATP 모형 지수": "Cellular Resp. ATP Index",
@@ -278,117 +150,38 @@
     "🩸 혈액을 거르는 힘": "🩸 Blood Filtering Pressure",
     "💧 항이뇨호르몬(ADH) 분비량": "💧 ADH Secretion Level",
     "💧 몸의 물 보존 조절": "💧 Body Water Conservation",
-
     "지금 보는 과정": "Current Process",
     "온몸을 잇는 네 기관계": "Four Integrated Organ Systems",
     "폐포와 조직의 기체 교환": "Alveolar & Tissue Gas Exchange",
     "네프론이 만드는 소변": "Urine Formation in the Nephron",
     "학습 모형": "Conceptual Model",
     "여과": "Filtration",
-    "재흡수": "Reabsorption",
-    "분비": "Secretion",
     "재흡수·분비": "Reabsorption·Secretion",
     "혈액으로 돌려보내기": "Return to Blood",
-    "되돌려 보내기": "Return to Blood",
-    "걸러내기": "Filtration",
     "수분 조절": "Water Balance",
-    "물 조절": "Water Balance",
-    "물의 양 조절": "Water Balance",
-    "오줌량 조절": "Urine Balance",
-    "소화·흡수": "Digestion·Absorption",
-    "소화와 흡수": "Digestion & Absorption",
-    "양분 흡수": "Nutrient Absorption",
-    "산소 운반": "O₂ Transport",
-    "산소 전달": "O₂ Delivery",
-    "기체 운반": "Gas Transport",
-    "노폐물 배설": "Waste Excretion",
-    "노폐물 제거": "Waste Removal",
-    "폐포 교환": "Alveolar Exchange",
-    "조직 교환": "Tissue Exchange",
-    "폐에서 교환": "Lung Exchange",
-    "세포에서 교환": "Cell Exchange",
-    "혈액 운반": "Blood Transport",
-    "혈액의 이동": "Blood Transport",
     "세뇨관에서 재흡수·분비": "Reabsorption & Secretion",
-    "세뇨관에서 재흡수 · 분비": "Reabsorption & Secretion",
-    "세뇨관에서 재흡수": "Tubular Reabsorption",
     "세뇨관 안": "Tubule Lumen",
-    "집합관 안": "Collecting Duct Lumen",
     "재흡수되는 포도당": "Reabsorbed Glucose",
-    "재흡수되는 물": "Reabsorbed Water",
     "분비되는 물질": "Secreted Wastes",
     "되돌아가는 물": "Reabsorbed Water",
     "소변 쪽 흐름": "Flow to Urine",
-    "오줌 쪽 흐름": "Flow to Urine",
     "적혈구": "Red Blood Cells",
     "물": "Water",
-    "수분": "Water",
     "작은 용질": "Small Solutes",
-    "작은 물질": "Small Solutes",
-    "여과되는 물": "Filtered Water",
-    "여과되는 용질": "Filtered Solutes",
-    "포도당": "Glucose",
-    "아미노산": "Amino Acids",
-    "양분": "Nutrients",
-    "영양소": "Nutrients",
-    "흡수된 양분": "Absorbed Nutrients",
-    "요소": "Urea",
-    "노폐물": "Wastes",
-    "단백질": "Proteins",
-    "혈장 단백질": "Plasma Proteins",
-    "혈구": "Blood Cells",
-    "무기염류": "Minerals",
-    "양분 이동": "Nutrient Flow",
-    "간문맥": "Hepatic Portal Vein",
-    "산소를 실은 혈액": "Oxygen-rich Blood",
-    "산소가 많은 혈액": "Oxygenated Blood",
-    "산소가 적은 혈액": "Deoxygenated Blood",
-    "혈액 속 노폐물": "Wastes in Blood",
-    "혈액 속 요소": "Urea in Blood",
-    "소화관·간": "GI Tract · Liver",
-    "콩팥·방광": "Kidney · Bladder",
-    "근육 조직": "Muscle Tissue",
-    "폐포": "Alveoli",
-    "조직 세포": "Tissue Cells",
-    "산소": "Oxygen",
-    "산소 (O₂)": "Oxygen (O₂)",
-    "이산화탄소": "CO₂",
-    "이산화 탄소": "CO₂",
-    "이산화탄소 (CO₂)": "Carbon Dioxide (CO₂)",
-    "폐 주변 혈관": "Lung Capillaries",
-    "폐 모세혈관": "Pulmonary Capillaries",
-    "조직 주변 혈관": "Tissue Capillaries",
-    "조직 모세혈관": "Systemic Capillaries",
-    "적혈구는 혈관을 따라 흐릅니다": "Red blood cells flow through the blood vessels",
-    "콩팥 속 혈관": "Kidney Vessels",
     "사구체": "Glomerulus",
-    "여과 부분": "Filtration Area",
     "보먼주머니": "Bowman's Capsule",
-    "가는 관": "Tubule",
     "세뇨관": "Renal Tubule",
-    "주변 혈관": "Nearby Vessels",
     "주변 모세혈관": "Peritubular Capillaries",
-    "오줌 모으는 관": "Collecting Duct",
     "집합관": "Collecting Duct",
     "오줌": "Urine",
-    "소변": "Urine",
-    "소장에서 간으로": "Small Intestine to Liver",
-    "숨에서 근육으로": "Lungs to Muscles",
-    "간에서 콩팥으로": "Liver to Kidneys",
-    "폐포에 들어온 산소": "Oxygen Entering Alveoli",
-    "혈액을 따라 이동": "Transport Through Blood",
-    "조직에서의 교환": "Exchange at Tissues",
-    "사구체에서 여과": "Filtration at Glomerulus",
-    "세뇨관의 재흡수와 분비": "Reabsorption & Secretion",
-    "집합관에서 물 조절": "Water Balance in Duct",
-    "숨에서 온몸으로": "Lungs to Whole Body",
-    "폐에서 산소가 이동": "Gas Movement in Lungs",
-    "혈액이 기체를 운반": "Blood Transports Gases",
-    "조직에서 기체가 이동": "Gas Movement in Tissues",
-    "혈액을 거르기": "Filtering the Blood",
-    "필요한 물질을 되돌려 보내기": "Reabsorbing Needed Substances",
-    "오줌의 양 조절": "Adjusting Urine Volume",
-
+    "폐포": "Alveoli",
+    "조직 세포": "Tissue Cells",
+    "근육 조직": "Muscle Tissue",
+    "소화관·간": "GI Tract · Liver",
+    "콩팥·방광": "Kidney · Bladder",
+    "간문맥": "Hepatic Portal Vein",
+    "산소가 많은 혈액": "Oxygenated Blood",
+    "혈액 속 요소": "Urea in Blood",
     "시뮬레이션 만들기": "Create Simulation",
     "관찰할 기관과 움직임을 입력하세요.": "Enter the organ and physiological mechanism to simulate.",
     "🔄 다시 생성": "🔄 Regenerate",
@@ -397,7 +190,6 @@
     "예: 사구체에서 물과 작은 용질이 보먼주머니로 이동하고 적혈구가 혈관에 남는 모습을 보고 싶어요.": "e.g., What happens in the stomach when drinking coffee, or glomerular filtration in the kidney.",
     "시뮬레이션을 만들지 못했습니다. 다시 시도해 주세요.": "Failed to create simulation. Please try again.",
     "주제": "Topic",
-
     "AI 기관계 튜터": "AI Organ Systems Tutor",
     "학습 수준": "Grade Level",
     "중학교 과학": "Middle School Science",
@@ -409,68 +201,42 @@
     "고등학교 생명과학 수준으로 핵심 개념과 필요한 심화 원리를 설명합니다.": "High school biology level: core concepts and physiological mechanisms.",
     "안녕하세요!": "Hello!",
     "인체 4대 기관계": "Human Organ Systems",
-    "인체 기관계": "Human Organ Systems",
     "학습 도우미입니다.": "AI Learning Assistant.",
-    "안녕하세요! 인체 4대 기관계 학습 도우미입니다.": "Hello! I am your Human Organ Systems AI Learning Assistant.",
-    "안녕하세요! 인체 기관계 학습 도우미입니다.": "Hello! I am your Human Organ Systems AI Learning Assistant.",
     "오른쪽 위에서 중학교 과학 또는 고등학교 생명과학 수준을 선택해 질문할 수 있습니다.": "Select Middle School Science or High School Biology at the top right before asking.",
     "교재 내용을 바탕으로 답하며, 답변에 맞춰 왼쪽 도해와 시뮬레이션이 연동됩니다.": "Answers are grounded in textbooks and automatically sync with the body diagram and simulator on the left.",
     "답변을 준비하고 있어요...": "Preparing response...",
-    "답변을 준비하고 있어요…": "Preparing response...",
     "+ 파일": "+ File",
     "보내기": "Send"
   };
 
   const FOCUS_FALLBACK_CAPTIONS = {
-    "Mouth & Esophagus": "Food chewed in the mouth is pushed smoothly down the esophagus to the stomach by wave-like peristalsis.",
-    "Stomach": "Muscular waves in the stomach wall contract to mix food with gastric juice. The thickened chyme then moves gradually into the duodenum.",
-    "Liver": "The liver produces bile to emulsify fats in the duodenum and converts toxic ammonia into urea for excretion.",
-    "Pancreas": "The pancreas secretes digestive enzymes into the small intestine and releases insulin and glucagon to regulate blood glucose.",
-    "Small Intestine (Villi)": "Millions of villi maximize surface area to absorb water-soluble nutrients into capillaries and fat-soluble nutrients into lacteals.",
-    "Colon": "The large intestine absorbs remaining water from undigested residue before forming feces for egestion.",
+    "Mouth & Esophagus": "Food chewed in the mouth is pushed down the esophagus to the stomach by wave-like peristalsis.",
+    "Stomach": "Muscular waves in the stomach wall contract to mix food with gastric juice before moving chyme into the duodenum.",
+    "Liver": "The liver produces bile to emulsify fats and converts toxic ammonia into urea for excretion.",
+    "Pancreas": "The pancreas secretes digestive enzymes into the duodenum and releases insulin and glucagon to regulate blood glucose.",
+    "Small Intestine (Villi)": "Millions of villi absorb water-soluble nutrients into capillaries and fat-soluble nutrients into lacteals.",
+    "Colon": "The large intestine absorbs remaining water from undigested residue before forming feces.",
     "Heart": "Rhythmic contractions of the atria and ventricles pump blood through pulmonary and systemic circuits while valves prevent backflow.",
-    "Blood Vessels (Arteries·Veins·Capillaries)": "Oxygen, carbon dioxide, and nutrients are exchanged across thin capillary walls between blood and surrounding tissue cells.",
-    "Lungs & Alveoli": "In the alveoli, oxygen diffuses into pulmonary capillaries while carbon dioxide diffuses out into the air to be exhaled.",
-    "Kidney (Nephron)": "Water and small solutes filter from the glomerulus into Bowman's capsule, while blood cells and most plasma proteins remain in blood.",
-    "Bladder": "Urine delivered from the kidneys via the ureters is temporarily stored in the elastic bladder before leaving through the urethra."
+    "Blood Vessels (Arteries·Veins·Capillaries)": "Oxygen, carbon dioxide, and nutrients are exchanged across thin capillary walls between blood and tissues.",
+    "Lungs & Alveoli": "In the alveoli, oxygen diffuses into pulmonary capillaries while carbon dioxide diffuses out to be exhaled.",
+    "Kidney (Nephron)": "Water and small solutes filter from the glomerulus into Bowman's capsule, while blood cells and most proteins stay in blood.",
+    "Bladder": "Urine delivered via the ureters is temporarily stored in the bladder before leaving through the urethra."
   };
 
   const CANVAS_PARAGRAPHS = [
     { prefixes: ["혈액에서 작은 물질"], ko: "혈액에서 작은 물질 걸러내기", en: "Filtering Small Solutes", maxSkip: 2 },
     { prefixes: ["필요한 물질을 혈액으로"], ko: "필요한 물질을 혈액으로 되돌리기", en: "Returning Needed Solutes", maxSkip: 2 },
     { prefixes: ["소변에 남을 물의 양"], ko: "소변에 남을 물의 양 조절하기", en: "Regulating Water in Urine", maxSkip: 2 },
-    { prefixes: ["혈압에 의해 물과 포도당"], ko: "혈압에 의해 물과 포도당, 요소 같은 작은 물질이 여과막을 지나 보먼주머니로 이동합니다. 혈구와 대부분의 단백질은 혈관에 남습니다.", en: "Pressure pushes water, glucose, and urea into Bowman's capsule; RBCs and most proteins stay in blood.", maxSkip: 5 },
-    { prefixes: ["물과 작은 물질이 콩팥 속 혈관"], ko: "물과 작은 물질이 콩팥 속 혈관 밖으로 걸러집니다. 적혈구는 혈관 안에 남아 흐릅니다.", en: "Water and small solutes filter out of kidney vessels, while red blood cells stay inside.", maxSkip: 4 },
-    { prefixes: ["포도당과 물 일부는 세뇨관에서"], ko: "포도당과 물 일부는 세뇨관에서 혈액 쪽으로 되돌아옵니다. 수소 이온 등 일부 물질은 반대 방향으로 세뇨관에 분비됩니다.", en: "Glucose and some water return to blood, while ions like H⁺ are secreted into the tubule.", maxSkip: 5 },
-    { prefixes: ["몸에 필요한 물질은 다시 혈액으로"], ko: "몸에 필요한 물질은 다시 혈액으로 들어옵니다. 몸 밖으로 내보낼 물질은 세뇨관으로 옮겨집니다.", en: "Needed substances return to blood, while wastes to be excreted move into the tubule.", maxSkip: 5 },
-    { prefixes: ["항이뇨호르몬(ADH)이 증가하면"], ko: "항이뇨호르몬(ADH)이 증가하면 집합관 벽을 통한 물의 재흡수가 늘어납니다. 물이 더 많이 되돌아가면 소변량은 줄어드는 경향이 있습니다.", en: "Higher ADH increases water reabsorption across the collecting duct wall, reducing urine volume.", maxSkip: 6 },
-    { prefixes: ["몸이 물을 아껴야 할 때는 콩팥의"], ko: "몸이 물을 아껴야 할 때는 콩팥의 집합관에서 물을 더 많이 되돌려 보냅니다. 그만큼 소변으로 나가는 물이 줄어듭니다.", en: "When conserving water, the collecting duct returns more water to blood, reducing urine output.", maxSkip: 5 },
+    { prefixes: ["혈압에 의해 물과 포도당"], ko: "혈압에 의해 물과 포도당, 요소 같은 작은 물질이 여과막을 지나 보먼주머니로 이동합니다.", en: "Pressure pushes water, glucose, and urea into Bowman's capsule; RBCs and most proteins stay in blood.", maxSkip: 5 },
+    { prefixes: ["물과 작은 물질이 콩팥 속 혈관"], ko: "물과 작은 물질이 콩팥 속 혈관 밖으로 걸러집니다.", en: "Water and small solutes filter out of kidney vessels, while red blood cells stay inside.", maxSkip: 4 },
+    { prefixes: ["포도당과 물 일부는 세뇨관에서"], ko: "포도당과 물 일부는 세뇨관에서 혈액 쪽으로 되돌아옵니다.", en: "Glucose and some water return to blood, while ions like H⁺ are secreted into the tubule.", maxSkip: 5 },
+    { prefixes: ["몸에 필요한 물질은 다시 혈액으로"], ko: "몸에 필요한 물질은 다시 혈액으로 들어옵니다.", en: "Needed substances return to blood, while wastes move into the tubule.", maxSkip: 5 },
+    { prefixes: ["항이뇨호르몬(ADH)이 증가하면"], ko: "항이뇨호르몬(ADH)이 증가하면 집합관 벽을 통한 물의 재흡수가 늘어납니다.", en: "Higher ADH increases water reabsorption across the collecting duct wall, reducing urine volume.", maxSkip: 6 },
+    { prefixes: ["몸이 물을 아껴야 할 때는 콩팥의"], ko: "몸이 물을 아껴야 할 때는 콩팥의 집합관에서 물을 더 많이 되돌려 보냅니다.", en: "When conserving water, the collecting duct returns more water to blood, reducing urine output.", maxSkip: 5 },
     { prefixes: ["물·작은 용질이 혈관 밖으로"], ko: "물·작은 용질이 혈관 밖으로 나오는 위치를 보세요.", en: "Watch where water and small solutes exit the blood vessel.", maxSkip: 2 },
     { prefixes: ["금빛은 아래쪽 혈관으로"], ko: "금빛은 아래쪽 혈관으로, 보라색은 위쪽 세뇨관으로 이동합니다.", en: "Gold moves down to blood; purple moves up into the tubule.", maxSkip: 2 },
-    { prefixes: ["ADH 슬라이더를 움직여"], ko: "ADH 슬라이더를 움직여 집합관 벽을 지나는 물을 비교하세요.", en: "Move the ADH slider to compare water crossing the duct wall.", maxSkip: 2 },
-    { ko: "소장의 융털에서 흡수된 포도당과 아미노산은 간문맥을 따라 간으로 이동합니다.", en: "Glucose and amino acids absorbed in villi travel to the liver via the hepatic portal vein." },
-    { ko: "폐에서 혈액에 들어온 산소는 심장의 펌프 작용으로 몸의 세포에 도달합니다.", en: "Oxygen entering blood in the lungs is pumped by the heart to body cells." },
-    { ko: "간에서 만들어진 요소는 혈액을 따라 콩팥으로 이동하고 일부가 소변에 섞여 배출됩니다.", en: "Urea made in the liver travels via blood to the kidneys and is excreted in urine." },
-    { ko: "폐포의 산소는 혈액으로 확산하고, 혈액의 이산화 탄소는 폐포로 확산합니다.", en: "Oxygen diffuses from alveoli into blood, while CO₂ diffuses from blood into alveoli." },
-    { ko: "적혈구 속 헤모글로빈은 산소를 싣고 온몸의 모세혈관으로 이동합니다.", en: "Hemoglobin in red blood cells carries oxygen to capillaries throughout the body." },
-    { ko: "산소는 조직으로, 조직에서 생긴 이산화 탄소는 혈액으로 확산합니다.", en: "Oxygen diffuses into tissues, while CO₂ from tissues diffuses into blood." },
-    { ko: "물과 작은 용질은 보먼주머니로 이동합니다. 적혈구와 대부분의 단백질은 혈관에 남습니다.", en: "Water and small solutes filter into Bowman's capsule; RBCs and most proteins stay in blood." },
-    { ko: "물과 포도당 등이 혈액으로 돌아오고, 일부 물질은 혈액에서 세뇨관으로 들어갑니다.", en: "Water and glucose return to blood, while certain wastes are secreted into the tubule." },
-    { ko: "ADH가 많을수록 집합관의 물 재흡수가 늘고 소변량이 줄어드는 경향이 있습니다.", en: "Higher ADH increases water reabsorption in the collecting duct, reducing urine volume." },
-    { ko: "소장에서 흡수된 양분은 혈액을 따라 간으로 이동합니다.", en: "Nutrients absorbed in the small intestine travel through blood to the liver." },
-    { ko: "폐에 들어온 산소는 혈액을 타고 온몸의 세포로 이동합니다.", en: "Oxygen entering the lungs travels through blood to cells across the body." },
-    { ko: "간에서 만들어진 노폐물은 혈액을 따라 콩팥으로 이동해 오줌으로 나갑니다.", en: "Wastes made in the liver travel through blood to the kidneys and leave as urine." },
-    { ko: "산소는 폐포에서 혈액으로, 이산화탄소는 혈액에서 폐포로 이동합니다.", en: "Oxygen moves from alveoli to blood, and carbon dioxide moves from blood to alveoli." },
-    { ko: "적혈구는 산소를 싣고 온몸의 혈관을 따라 이동합니다.", en: "Red blood cells carry oxygen through blood vessels across the body." },
-    { ko: "산소는 혈액에서 세포로, 이산화탄소는 세포에서 혈액으로 이동합니다.", en: "Oxygen moves from blood to cells, and carbon dioxide moves from cells to blood." },
-    { ko: "물과 작은 물질은 콩팥의 여과 부분으로 이동하고, 혈구와 대부분의 단백질은 혈액에 남습니다.", en: "Water and small solutes are filtered in the kidney, while blood cells and most proteins stay in blood." },
-    { ko: "필요한 물과 물질은 혈액으로 돌아가고, 일부 노폐물은 관 안으로 들어옵니다.", en: "Needed water and substances return to blood, while some wastes enter the tubule." },
-    { ko: "몸에 물이 부족하면 물을 더 되돌려 보내 오줌량이 줄어드는 경향이 있습니다.", en: "When the body lacks water, more water is reabsorbed, reducing urine volume." }
+    { prefixes: ["ADH 슬라이더를 움직여"], ko: "ADH 슬라이더를 움직여 집합관 벽을 지나는 물을 비교하세요.", en: "Move the ADH slider to compare water crossing the duct wall.", maxSkip: 2 }
   ];
-
-  for (const p of CANVAS_PARAGRAPHS) {
-    if (p.ko && !EXACT_MAP[p.ko]) EXACT_MAP[p.ko] = p.en;
-  }
 
   const REGEX_RULES = [
     [/^🔬\s*시뮬레이션으로 보기:\s*/, "🔬 View as Simulation: "],
@@ -518,13 +284,17 @@
   let isTranslating = false;
 
   // =========================================================================
-  // 1. GPT-6.3 Astra 60fps 인터랙티브 시뮬레이션 직접 생성 컨트롤러
+  // 1. GPT-6.3 Astra 90초 비동기 스트리밍 폴링 컨트롤러
   // =========================================================================
   let astraBusy = false;
   let astraLastTopic = "";
   let astraLastContext = "";
   let astraLastHtml = "";
   let astraElapsedTimer = null;
+
+  function sleep(ms) {
+    return new Promise((resolve) => setTimeout(resolve, ms));
+  }
 
   function openAiSimTab() {
     if (typeof window.switchTab === "function") {
@@ -556,16 +326,12 @@
     const saveBtn = document.getElementById("saveSimBtn");
 
     if (!cleanTopic) {
-      if (statusEl) {
-        statusEl.textContent = isEn
-          ? "Please enter a physiological topic to simulate."
-          : "시뮬레이션할 기관과 작용 주제를 입력해 주세요.";
-      }
+      if (statusEl) statusEl.textContent = isEn ? "Please enter a physiological topic." : "시뮬레이션 주제를 입력해 주세요.";
       if (inputEl) inputEl.focus();
       return;
     }
-
     if (astraBusy) return;
+
     astraBusy = true;
     astraLastTopic = cleanTopic;
     astraLastContext = String(context || "");
@@ -582,37 +348,27 @@
     }
     if (emptyEl) emptyEl.style.display = "flex";
     if (spinnerEl) spinnerEl.style.display = "block";
-    if (statusEl) {
-      statusEl.textContent = isEn
-        ? "GPT-6.3 Astra is coding your 60fps interactive mechanism..."
-        : "GPT-6.3 Astra가 60fps 인터랙티브 메커니즘을 제작하고 있습니다...";
-    }
-    if (titleEl) {
-      titleEl.textContent = isEn
-        ? "Building 60fps 3D Mechanism Simulation..."
-        : "60fps 메커니즘 시뮬레이션을 만드는 중입니다...";
-    }
-    if (descEl) {
-      descEl.textContent = (isEn ? "Topic · " : "주제 · ") + cleanTopic;
-    }
+    if (statusEl) statusEl.textContent = isEn ? "gpt-6.3-astra is designing the 60fps mechanism..." : "gpt-6.3-astra가 60fps 메커니즘을 설계하고 있습니다...";
+    if (titleEl) titleEl.textContent = isEn ? "Building 60fps Simulation with gpt-6.3-astra..." : "gpt-6.3-astra로 60fps 시뮬레이션을 만드는 중...";
+    if (descEl) descEl.textContent = (isEn ? "Topic · " : "주제 · ") + cleanTopic;
 
     const startedAt = Date.now();
     if (elapsedEl) {
       elapsedEl.hidden = false;
-      elapsedEl.textContent = isEn ? "Elapsed 0s" : "경과 시간 0초";
+      elapsedEl.textContent = isEn ? "Elapsed 0s / max 90s" : "경과 시간 0초 / 최대 90초";
     }
     if (astraElapsedTimer) clearInterval(astraElapsedTimer);
     astraElapsedTimer = setInterval(() => {
       const sec = Math.floor((Date.now() - startedAt) / 1000);
       if (elapsedEl) {
         elapsedEl.textContent = window.currentLang === "en"
-          ? `Elapsed ${sec}s`
-          : `경과 시간 ${sec}초`;
+          ? `Elapsed ${sec}s / max 90s`
+          : `경과 시간 ${sec}초 / 최대 90초`;
       }
     }, 1000);
 
     try {
-      const res = await originalFetch("/api/astra-simulate", {
+      const startRes = await originalFetch("/api/astra-simulate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -622,39 +378,59 @@
           context: astraLastContext
         })
       });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data.html) {
-        throw new Error(
-          data.error ||
-            (isEn
-              ? "Failed to generate simulation. Please try again."
-              : "시뮬레이션을 만들지 못했습니다. 다시 시도해 주세요.")
-        );
+      const startData = await startRes.json().catch(() => ({}));
+      if (!startRes.ok || !startData.id) {
+        throw new Error(startData.error || (isEn ? "Failed to start simulation job." : "시뮬레이션 작업을 시작하지 못했습니다."));
       }
 
-      astraLastHtml = data.html;
+      const jobId = startData.id;
+      let finalData = null;
+
+      while (Date.now() - startedAt < 98_000) {
+        await sleep(1200);
+        const pollRes = await originalFetch(`/api/astra-simulate/${encodeURIComponent(jobId)}`);
+        const pollData = await pollRes.json().catch(() => ({}));
+        if (!pollRes.ok) {
+          throw new Error(pollData.error || (isEn ? "Failed to check job status." : "생성 상태를 확인하지 못했습니다."));
+        }
+
+        const enNow = window.currentLang === "en";
+        const modelName = pollData.model || "gpt-6.3-astra";
+        if (pollData.status === "coding") {
+          const charsTxt = Number(pollData.chars || 0).toLocaleString();
+          if (statusEl) statusEl.textContent = enNow ? `${modelName} streaming code... (${charsTxt} chars)` : `${modelName} 코드 실시간 작성 중... (${charsTxt}자)`;
+          if (titleEl) titleEl.textContent = enNow ? `Generating 60fps Canvas (${charsTxt} chars)` : `60fps 메커니즘 코드 작성 중 (${charsTxt}자)`;
+        } else if (pollData.status === "thinking") {
+          if (statusEl) statusEl.textContent = enNow ? `${modelName} designing anatomy & physics...` : `${modelName}가 해부학 구조와 움직임을 설계 중입니다...`;
+        } else if (pollData.status === "complete" && pollData.html) {
+          finalData = pollData;
+          break;
+        } else if (pollData.status === "failed") {
+          throw new Error(pollData.error || (enNow ? "Generation failed." : "시뮬레이션 생성에 실패했습니다."));
+        }
+      }
+
+      if (!finalData || !finalData.html) {
+        throw new Error(isEn ? "Exceeded 90s limit. Please click Regenerate." : "90초 제한 시간을 초과했습니다. 다시 생성 버튼을 눌러 주세요.");
+      }
+
+      astraLastHtml = finalData.html;
       if (frameEl) {
-        frameEl.srcdoc = data.html;
+        frameEl.srcdoc = finalData.html;
         frameEl.classList.add("ready");
       }
       if (emptyEl) emptyEl.style.display = "none";
       if (spinnerEl) spinnerEl.style.display = "none";
       if (elapsedEl) elapsedEl.hidden = true;
-      if (statusEl) {
-        statusEl.textContent = `${data.model || "gpt-6.3-astra"} · 60fps · ${cleanTopic}`;
-      }
+      if (statusEl) statusEl.textContent = `${finalData.model || "gpt-6.3-astra"} · 60fps · ${cleanTopic}`;
       if (saveBtn) saveBtn.disabled = false;
       if (regenBtn) regenBtn.disabled = false;
     } catch (err) {
-      const msg = err && err.message ? err.message : (isEn ? "Generation failed." : "생성에 실패했습니다.");
+      const msg = err?.message || (isEn ? "Generation failed." : "생성에 실패했습니다.");
       if (spinnerEl) spinnerEl.style.display = "none";
       if (elapsedEl) elapsedEl.hidden = true;
       if (emptyEl) emptyEl.style.display = "flex";
-      if (titleEl) {
-        titleEl.textContent = isEn
-          ? "Could not create simulation. Please try again."
-          : "시뮬레이션을 만들지 못했습니다. 다시 시도해 주세요.";
-      }
+      if (titleEl) titleEl.textContent = isEn ? "Could not create simulation. Please try again." : "시뮬레이션을 만들지 못했습니다. 다시 시도해 주세요.";
       if (descEl) descEl.textContent = msg;
       if (statusEl) statusEl.textContent = msg;
       if (regenBtn) regenBtn.disabled = false;
@@ -673,10 +449,7 @@
     const blob = new Blob([astraLastHtml], { type: "text/html;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
-    const safeName = (astraLastTopic || "organ-simulation")
-      .replace(/[\\/:*?"<>|]/g, " ")
-      .trim()
-      .slice(0, 48);
+    const safeName = (astraLastTopic || "organ-simulation").replace(/[\\/:*?"<>|]/g, " ").trim().slice(0, 48);
     a.href = url;
     a.download = `${safeName || "organ-simulation"}.html`;
     document.body.appendChild(a);
@@ -687,11 +460,8 @@
 
   function installAstraInterceptors() {
     document.addEventListener("click", (e) => {
-      const target = e.target && e.target.closest
-        ? e.target.closest("#mechanismBtn, #regenSimBtn, #saveSimBtn, #aiSimOrganBtn, .sim-trigger-btn")
-        : null;
+      const target = e.target?.closest ? e.target.closest("#mechanismBtn, #regenSimBtn, #saveSimBtn, #aiSimOrganBtn, .sim-trigger-btn") : null;
       if (!target) return;
-
       e.preventDefault();
       e.stopImmediatePropagation();
       e.stopPropagation();
@@ -712,14 +482,10 @@
           : `${organName || "해당 기관"}에서 일어나는 대표적인 생리 작용과 물질 이동`;
         runAstraSimulation(topic, "");
       } else if (target.classList.contains("sim-trigger-btn")) {
-        const rawTopic =
-          target.dataset.topic ||
-          target.getAttribute("data-sim-topic") ||
-          target.textContent.replace(/^🔬\s*(?:시뮬레이션으로 보기|View as Simulation):\s*/i, "").trim();
+        const rawTopic = target.dataset.topic || target.getAttribute("data-sim-topic") || target.textContent.replace(/^🔬\s*(?:시뮬레이션으로 보기|View as Simulation):\s*/i, "").trim();
         const msgBox = target.closest(".message");
         const ctxEl = msgBox ? msgBox.querySelector(".msg-md") : null;
-        const ctxText = ctxEl ? ctxEl.innerText.trim().slice(0, 1800) : "";
-        runAstraSimulation(rawTopic, ctxText);
+        runAstraSimulation(rawTopic, ctxEl ? ctxEl.innerText.trim().slice(0, 1800) : "");
       }
     }, true);
 
@@ -749,15 +515,13 @@
   };
 
   // =========================================================================
-  // 3. 내장 Canvas 시뮬레이터 내부 한글 텍스트 실시간 번역
+  // 3. 내장 Canvas 시뮬레이터 내부 한글 텍스트 번역
   // =========================================================================
   const origFillText = CanvasRenderingContext2D.prototype.fillText;
   function drawWrappedEnglish(ctx, text, x, y, boxWidth) {
     const fsMatch = String(ctx.font || "").match(/(\d+(?:\.\d+)?)px/);
-    const fs = fsMatch ? parseFloat(fsMatch[1]) : 14;
-    const lh = Math.round(fs * 1.38);
-    let line = "";
-    let curY = y;
+    const lh = Math.round((fsMatch ? parseFloat(fsMatch[1]) : 14) * 1.38);
+    let line = "", curY = y;
     for (const word of text.split(" ")) {
       const next = line ? line + " " + word : word;
       if (line && ctx.measureText(next).width > boxWidth) {
@@ -776,96 +540,52 @@
       const norm = text.trim().replace(/\s+/g, " ");
       const active = activeCanvasPara.get(this);
       if (active) {
-        const sameCol = Math.abs(x - active.x) <= 3;
-        const sameFont = this.font === active.font;
-        const dy = y - active.lastY;
-        if (sameCol && sameFont && dy > 0 && dy <= active.maxDy && active.linesLeft > 0) {
+        if (Math.abs(x - active.x) <= 3 && this.font === active.font && y > active.lastY && y - active.lastY <= active.maxDy && active.linesLeft > 0) {
           active.lastY = y;
           active.linesLeft -= 1;
           return;
         }
         activeCanvasPara.delete(this);
       }
-
       const exact = translateString(text);
       if (exact && !/[가-힣]/.test(exact)) {
-        return maxWidth !== undefined
-          ? origFillText.call(this, exact, x, y, maxWidth)
-          : origFillText.call(this, exact, x, y);
+        return maxWidth !== undefined ? origFillText.call(this, exact, x, y, maxWidth) : origFillText.call(this, exact, x, y);
       }
-
       for (const p of CANVAS_PARAGRAPHS) {
-        const matched = p.prefixes
-          ? p.prefixes.some((pre) => norm.startsWith(pre))
-          : (norm.length >= 6 && p.ko.startsWith(norm) && (p.ko.length === norm.length || p.ko[norm.length] === " "));
+        const matched = p.prefixes ? p.prefixes.some((pre) => norm.startsWith(pre)) : (norm.length >= 6 && p.ko.startsWith(norm));
         if (matched) {
           const fsMatch = String(this.font || "").match(/(\d+(?:\.\d+)?)px/);
           const fs = fsMatch ? parseFloat(fsMatch[1]) : 14;
           const boxW = maxWidth !== undefined ? maxWidth : (x > 520 ? Math.max(195, 868 - x) : 820);
-          activeCanvasPara.set(this, {
-            x, lastY: y, font: this.font,
-            maxDy: Math.max(26, fs * 1.9),
-            linesLeft: p.maxSkip || 4
-          });
+          activeCanvasPara.set(this, { x, lastY: y, font: this.font, maxDy: Math.max(26, fs * 1.9), linesLeft: p.maxSkip || 4 });
           return drawWrappedEnglish(this, p.en, x, y, boxW);
         }
       }
-
-      if (exact) {
-        return maxWidth !== undefined
-          ? origFillText.call(this, exact, x, y, maxWidth)
-          : origFillText.call(this, exact, x, y);
-      }
+      if (exact) return maxWidth !== undefined ? origFillText.call(this, exact, x, y, maxWidth) : origFillText.call(this, exact, x, y);
     } else {
       activeCanvasPara.delete(this);
     }
-    return maxWidth !== undefined
-      ? origFillText.call(this, text, x, y, maxWidth)
-      : origFillText.call(this, text, x, y);
+    return maxWidth !== undefined ? origFillText.call(this, text, x, y, maxWidth) : origFillText.call(this, text, x, y);
   };
 
   function translateCore(core) {
     if (EXACT_MAP[core]) return EXACT_MAP[core];
-    let regexOut = core;
-    let regexChanged = false;
+    let regexOut = core, regexChanged = false;
     for (const [re, rep] of REGEX_RULES) {
-      if (re.test(regexOut)) {
-        regexOut = regexOut.replace(re, rep);
-        regexChanged = true;
-      }
+      if (re.test(regexOut)) { regexOut = regexOut.replace(re, rep); regexChanged = true; }
     }
     if (regexChanged) return regexOut;
-
     const numStep = core.match(/^(\d+)\s+(.+)$/);
     if (numStep) {
       const restEn = translateCore(numStep[2].trim());
       if (restEn) return numStep[1] + " " + restEn;
     }
-
     const closeupMatch = core.match(/^(.+?)\s*확대 관찰$/);
-    if (closeupMatch) {
-      const organEn = EXACT_MAP[closeupMatch[1].trim()] || closeupMatch[1].trim();
-      return organEn + " Close-up";
-    }
-
+    if (closeupMatch) return (EXACT_MAP[closeupMatch[1].trim()] || closeupMatch[1].trim()) + " Close-up";
     if (core.includes(" · ")) {
-      const parts = core.split(" · ");
-      let anyChanged = false;
-      const mapped = parts.map((p) => {
-        const t = translateCore(p.trim());
-        if (t !== null) { anyChanged = true; return t; }
-        return p;
-      });
-      if (anyChanged) return mapped.join(" · ");
-    } else if (core.includes("·")) {
-      const parts = core.split("·");
-      let anyChanged = false;
-      const mapped = parts.map((p) => {
-        const t = EXACT_MAP[p.trim()];
-        if (t) { anyChanged = true; return t; }
-        return p;
-      });
-      if (anyChanged) return mapped.join(" · ");
+      let any = false;
+      const mapped = core.split(" · ").map((p) => { const t = translateCore(p.trim()); if (t !== null) { any = true; return t; } return p; });
+      if (any) return mapped.join(" · ");
     }
     return null;
   }
@@ -873,26 +593,20 @@
   function translateString(raw) {
     if (!raw || !/[가-힣]/.test(raw)) return null;
     const m = raw.match(/^(\s*)([\s\S]*?)(\s*)$/);
-    const lead = m[1], core = m[2], trail = m[3];
-    const translated = translateCore(core);
-    return translated ? lead + translated + trail : null;
+    const t = translateCore(m[2]);
+    return t ? m[1] + t + m[3] : null;
   }
 
   function getFocusFallbackCaption() {
     const titleEl = document.getElementById("focusTitle");
     if (!titleEl) return null;
-    const rawTitle = titleEl.textContent.trim();
-    const cleanEn = rawTitle.replace(/\s*Close-up$/, "").replace(/\s*확대 관찰$/, "").trim();
-    const mappedName = EXACT_MAP[cleanEn] || cleanEn;
-    return FOCUS_FALLBACK_CAPTIONS[mappedName] || null;
+    const cleanEn = titleEl.textContent.trim().replace(/\s*(?:Close-up|확대 관찰)$/, "").trim();
+    return FOCUS_FALLBACK_CAPTIONS[EXACT_MAP[cleanEn] || cleanEn] || null;
   }
 
   function processTextNode(node) {
     const parent = node.parentElement;
-    if (!parent) return;
-    const tag = parent.tagName;
-    if (tag === "SCRIPT" || tag === "STYLE" || tag === "TEXTAREA" || tag === "INPUT") return;
-
+    if (!parent || ["SCRIPT", "STYLE", "TEXTAREA", "INPUT"].includes(parent.tagName)) return;
     if (window.currentLang === "en") {
       const cur = node.nodeValue;
       if (origTextMap.has(node) && cur === translatedTextMap.get(node)) return;
@@ -906,9 +620,7 @@
         node.nodeValue = en;
       }
     } else if (origTextMap.has(node)) {
-      if (node.nodeValue === translatedTextMap.get(node)) {
-        node.nodeValue = origTextMap.get(node);
-      }
+      if (node.nodeValue === translatedTextMap.get(node)) node.nodeValue = origTextMap.get(node);
       origTextMap.delete(node);
       translatedTextMap.delete(node);
     }
@@ -920,9 +632,7 @@
     try {
       const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
       let node;
-      while ((node = walker.nextNode())) {
-        processTextNode(node);
-      }
+      while ((node = walker.nextNode())) processTextNode(node);
     } finally {
       isTranslating = false;
     }
@@ -930,23 +640,15 @@
 
   function applyStaticAttributes(lang) {
     document.documentElement.lang = lang;
-    document.title = lang === "en"
-      ? EXACT_MAP["인체 4대 기관계 AI 학습 · 시뮬레이터"]
-      : "인체 4대 기관계 AI 학습 · 시뮬레이터";
-
+    document.title = lang === "en" ? EXACT_MAP["인체 4대 기관계 AI 학습 · 시뮬레이터"] : "인체 4대 기관계 AI 학습 · 시뮬레이터";
     Object.entries(PLACEHOLDERS).forEach(([id, texts]) => {
       const el = document.getElementById(id);
       if (el) el.placeholder = texts[lang] || texts.ko;
     });
-
     const quickBtns = document.querySelectorAll(".quick-prompts .quick-btn");
     (QUICK_PROMPTS[lang] || QUICK_PROMPTS.ko).forEach((item, idx) => {
-      if (quickBtns[idx]) {
-        quickBtns[idx].textContent = item.label;
-        quickBtns[idx].dataset.q = item.q;
-      }
+      if (quickBtns[idx]) { quickBtns[idx].textContent = item.label; quickBtns[idx].dataset.q = item.q; }
     });
-
     const btn = document.getElementById("langToggleBtn");
     if (btn) btn.textContent = lang === "ko" ? "🌐 EN" : "🌐 한국어";
   }
@@ -959,7 +661,7 @@
   }
 
   function startObserver() {
-    const observer = new MutationObserver((mutations) => {
+    new MutationObserver((mutations) => {
       if (isTranslating || window.currentLang !== "en") return;
       for (const m of mutations) {
         if (m.type === "characterData") {
@@ -976,33 +678,24 @@
           }
         }
       }
-    });
-    observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+    }).observe(document.body, { childList: true, subtree: true, characterData: true });
   }
 
   function initLangButton() {
     installAstraInterceptors();
-
     const meta = document.querySelector(".header-meta");
     if (!meta || document.getElementById("langToggleBtn")) return;
-
     const btn = document.createElement("button");
     btn.id = "langToggleBtn";
     btn.type = "button";
     btn.className = "btn-secondary";
     btn.style.cssText = "padding:6px 12px; border-radius:999px; font-size:12px; font-weight:700;";
-    btn.addEventListener("click", () => {
-      applyLanguage(window.currentLang === "ko" ? "en" : "ko");
-    });
+    btn.addEventListener("click", () => applyLanguage(window.currentLang === "ko" ? "en" : "ko"));
     meta.prepend(btn);
-
     startObserver();
     applyLanguage(window.currentLang);
   }
 
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", initLangButton);
-  } else {
-    initLangButton();
-  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initLangButton);
+  else initLangButton();
 })();
