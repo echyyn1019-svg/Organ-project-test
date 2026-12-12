@@ -466,23 +466,6 @@ function matchesLearningTopic(plan, topic, context) {
   return true;
 }
 
-  for (const moment of plan.sequence) {
-    const action = moment.process || moment.title;
-    const blood = /혈액|모세혈관|혈관|사구체/;
-    const tubule = /세뇨관|헨레|집합관/;
-    const capsule = /보[먼만]주머니/;
-    const routes = [moment, ...(moment.motion || []).filter(item => item.kind === "flow")];
-    for (const route of routes) {
-      if (/여과/.test(action) && capsule.test(route.from) && blood.test(route.to)) return false;
-      if (route.kind === "flow" && /여과/.test(action) && blood.test(route.from) && capsule.test(route.to) &&
-          route.materials.some(material => /적혈구|백혈구|혈소판|혈구|혈장\s*단백질|알부민/.test(material))) return false;
-      if (/재흡수/.test(action) && !/분비/.test(action) && blood.test(route.from) && tubule.test(route.to)) return false;
-      if (/분비/.test(action) && !/재흡수/.test(action) && tubule.test(route.from) && blood.test(route.to)) return false;
-    }
-  }
-  return true;
-}
-
 function makeSingleScenePrompt(topic, levelLabel, context, mode, language = "ko") {
   const renal = focusSystems(topic, context).includes("renal");
   if (language === "en") {
