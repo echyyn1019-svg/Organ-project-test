@@ -442,18 +442,14 @@ job.result = {...result, ...clip};
         res.setHeader("Allow", allow);
         throw new ImageSimError("지원하지 않는 요청 방식입니다.", 405);
       }
-      const code = String(env.IMAGE_SIM_ACCESS_CODE || "");
       const key = String(env.IMAGE_SIM_API_KEY || "").trim();
-      const imageModel = String(env.OPENAI_IMAGE_MODEL || DEFAULT_MODEL).trim();
-      if (!key || !/^[A-Za-z0-9_-]{12,128}$/.test(code)) {
-        throw new ImageSimError("운영자가 Railway에서 이미지 API 키와 수업용 코드를 설정해야 합니다.", 503);
-      }
-      if (!IMAGE_MODELS.has(imageModel)) {
-        throw new ImageSimError("운영자가 Railway의 OPENAI_IMAGE_MODEL에 GPT Image 2.6 Sunburst 또는 Flare를 지정해야 합니다.", 503);
-      }
-      if (!sameCode(code, req.headers["x-simulation-code"])) {
-        throw new ImageSimError("수업용 생성 코드를 확인해 주세요.", 401);
-      }
+   const imageModel = String(env.OPENAI_IMAGE_MODEL || DEFAULT_MODEL).trim();
+   if (!key) {
+     throw new ImageSimError("운영자가 Railway에서 이미지 API 키를 설정해야 합니다.", 503);
+   }
+   if (!IMAGE_MODELS.has(imageModel)) {
+     throw new ImageSimError("운영자가 Railway의 OPENAI_IMAGE_MODEL에 GPT Image 2.6 Sunburst 또는 Flare를 지정해야 합니다.", 503);
+   }
       releaseExpired();
       if (req.method === "GET") {
         const id = pathname.slice(ROOT.length + 1);
