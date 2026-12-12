@@ -3,6 +3,17 @@
   "use strict";
 
   const EXACT_MAP = {
+    "답변을 준비하고 있어요…": "Preparing response…",
+    "식도": "Esophagus",
+    "쓸개": "Gallbladder",
+    "십이지장": "Duodenum",
+    "물 흡수": "Water Absorption",
+    "조직 모세혈관": "Tissue Capillaries",
+    "폐 모세혈관": "Pulmonary Capillaries",
+    "소장에서 간으로": "Small Intestine to Liver",
+    "폐포에 들어온 산소": "Oxygen Entering Alveoli",
+    "사구체에서 여과": "Filtration at Glomerulus",
+    "집합관에서 물 조절": "Water Regulation in Collecting Duct",
     "인체 4대 기관계 AI 학습 · 시뮬레이터": "Human Organ Systems AI Tutor · Simulator",
     "소화계·순환계·호흡계·배설계의 구조와 통합적 작용": "Structure & Integrated Functions of Digestive, Circulatory, Respiratory & Excretory Systems",
     "AnythingLLM 모델": "AnythingLLM Model",
@@ -224,6 +235,9 @@
   };
 
   const CANVAS_PARAGRAPHS = [
+    { ko: "소장의 융털에서 흡수된 포도당과 아미노산은 간문맥을 따라 간으로 이동합니다.", en: "Glucose and amino acids absorbed in villi travel to the liver via the hepatic portal vein." },
+    { ko: "폐포의 산소는 혈액으로 확산하고, 혈액의 이산화 탄소는 폐포로 확산합니다.", en: "Oxygen diffuses from alveoli into blood, while CO₂ diffuses from blood into alveoli." },
+    { prefixes: ["혈압에 의해 물과 포도당"], ko: "혈압에 의해 물과 포도당, 요소 같은 작은 물질이 여과막을 지나 보먼주머니로 이동합니다.", en: "Pressure pushes water, glucose, and urea into Bowman's capsule; RBCs and most proteins stay in blood.", maxSkip: 5 },
     { prefixes: ["혈액에서 작은 물질"], ko: "혈액에서 작은 물질 걸러내기", en: "Filtering Small Solutes", maxSkip: 2 },
     { prefixes: ["필요한 물질을 혈액으로"], ko: "필요한 물질을 혈액으로 되돌리기", en: "Returning Needed Solutes", maxSkip: 2 },
     { prefixes: ["소변에 남을 물의 양"], ko: "소변에 남을 물의 양 조절하기", en: "Regulating Water in Urine", maxSkip: 2 },
