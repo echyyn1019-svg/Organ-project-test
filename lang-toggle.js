@@ -1,4 +1,4 @@
-// lang-toggle.js - 전체 UI + 11개 기관 확대 관찰 + Canvas + AI 시뮬레이션 플레이어 한/영 전환 모듈
+// lang-toggle.js - 전체 UI + 11개 기관 확대 관찰 + 중·고등 Canvas 시뮬레이터 한/영 전환 모듈
 (function () {
   "use strict";
 
@@ -53,9 +53,23 @@
     // 기관 확대 관찰 Canvas 내부 라벨 및 캡션
     "위벽의 수축": "Stomach Wall Contraction",
     "위벽의 근육이 물결처럼 수축하면서 음식물을 위액과 섞습니다. 내용물은 걸쭉해진 뒤 조금씩 십이지장으로 이동합니다.": "Muscular waves in the stomach wall contract to mix food with gastric juice. The thickened chyme then moves gradually into the duodenum.",
+    "융털 속 모세혈관": "Villus Capillaries",
+    "융털 속 암죽관": "Villus Lacteal",
+    "혈액을 받아들임": "Receives Blood",
+    "혈액을 내보냄": "Pumps Blood Out",
+    "혈액이 들어옴": "Blood Enters",
+    "혈액이 나감": "Blood Exits",
+    "소변 저장": "Urine Storage",
+    "오줌 저장": "Urine Storage",
+    "소변 배출": "Urine Release",
+    "오줌 배출": "Urine Release",
+    "방광에 모임": "Collects in Bladder",
     "연동 운동": "Peristalsis",
     "꿈틀 운동": "Peristalsis",
     "식도의 연동 운동": "Esophageal Peristalsis",
+    "식도 연동 운동": "Esophageal Peristalsis",
+    "삼킴과 이동": "Swallowing & Transit",
+    "음식물 이동": "Food Transit",
     "식도": "Esophagus",
     "십이지장": "Duodenum",
     "위액": "Gastric Juice",
@@ -68,13 +82,20 @@
     "수용성 양분": "Water-soluble Nutrients",
     "지용성 양분": "Fat-soluble Nutrients",
     "쓸개즙": "Bile",
+    "쓸개즙 분비": "Bile Secretion",
+    "쓸개즙 저장": "Bile Storage",
     "담즙": "Bile",
+    "담즙 분비": "Bile Secretion",
     "쓸개": "Gallbladder",
     "이자액": "Pancreatic Juice",
+    "이자액 분비": "Pancreatic Juice Secretion",
+    "소화액 분비": "Digestive Juice Secretion",
     "이자관": "Pancreatic Duct",
     "수분 흡수": "Water Absorption",
     "물 흡수": "Water Absorption",
+    "대장의 물 흡수": "Water Absorption in Colon",
     "물 재흡수": "Water Reabsorption",
+    "수분 재흡수": "Water Reabsorption",
     "대변": "Feces",
     "심방": "Atrium",
     "심실": "Ventricle",
@@ -84,6 +105,9 @@
     "좌심실": "Left Ventricle",
     "판막": "Valve",
     "심장 판막": "Heart Valve",
+    "심장 수축": "Heart Contraction",
+    "심장 이완": "Heart Relaxation",
+    "심장 박동": "Heartbeat",
     "대동맥": "Aorta",
     "폐동맥": "Pulmonary Artery",
     "폐정맥": "Pulmonary Vein",
@@ -96,14 +120,21 @@
     "들숨": "Inhalation",
     "날숨": "Exhalation",
     "기체 교환": "Gas Exchange",
+    "기체 확산": "Gas Diffusion",
     "확산": "Diffusion",
+    "산소 유입": "O₂ Uptake",
+    "산소 이동": "O₂ Transfer",
+    "이산화탄소 배출": "CO₂ Release",
+    "이산화탄소 이동": "CO₂ Transfer",
+    "폐포와 모세혈관": "Alveoli & Capillaries",
+    "모세혈관 물질 교환": "Capillary Exchange",
     "오줌관": "Ureter",
     "요관": "Ureter",
     "요도": "Urethra",
     "방광 수축": "Bladder Contraction",
     "배뇨": "Urination",
-    "심장 박동": "Heartbeat",
     "혈액 흐름": "Blood Flow",
+    "혈액 순환": "Blood Circulation",
     "혈류": "Blood Flow",
     "요소 합성": "Urea Synthesis",
     "암모니아": "Ammonia",
@@ -279,23 +310,52 @@
     "재흡수": "Reabsorption",
     "분비": "Secretion",
     "재흡수·분비": "Reabsorption·Secretion",
+    "혈액으로 돌려보내기": "Return to Blood",
+    "되돌려 보내기": "Return to Blood",
+    "걸러내기": "Filtration",
     "수분 조절": "Water Balance",
     "물 조절": "Water Balance",
+    "물의 양 조절": "Water Balance",
+    "오줌량 조절": "Urine Balance",
     "소화·흡수": "Digestion·Absorption",
+    "소화와 흡수": "Digestion & Absorption",
     "양분 흡수": "Nutrient Absorption",
     "산소 운반": "O₂ Transport",
+    "산소 전달": "O₂ Delivery",
     "기체 운반": "Gas Transport",
     "노폐물 배설": "Waste Excretion",
+    "노폐물 제거": "Waste Removal",
     "폐포 교환": "Alveolar Exchange",
     "조직 교환": "Tissue Exchange",
+    "폐에서 교환": "Lung Exchange",
+    "세포에서 교환": "Cell Exchange",
+    "혈액 운반": "Blood Transport",
+    "혈액의 이동": "Blood Transport",
+
+    // 네프론 단계 제목 및 도해·범례 라벨
+    "세뇨관에서 재흡수·분비": "Reabsorption & Secretion",
+    "세뇨관에서 재흡수 · 분비": "Reabsorption & Secretion",
+    "세뇨관에서 재흡수": "Tubular Reabsorption",
+    "세뇨관 안": "Tubule Lumen",
+    "집합관 안": "Collecting Duct Lumen",
+    "재흡수되는 포도당": "Reabsorbed Glucose",
+    "재흡수되는 물": "Reabsorbed Water",
+    "분비되는 물질": "Secreted Wastes",
+    "되돌아가는 물": "Reabsorbed Water",
+    "소변 쪽 흐름": "Flow to Urine",
+    "오줌 쪽 흐름": "Flow to Urine",
     "적혈구": "Red Blood Cells",
     "물": "Water",
     "수분": "Water",
     "작은 용질": "Small Solutes",
+    "작은 물질": "Small Solutes",
+    "여과되는 물": "Filtered Water",
+    "여과되는 용질": "Filtered Solutes",
     "포도당": "Glucose",
     "아미노산": "Amino Acids",
     "양분": "Nutrients",
     "영양소": "Nutrients",
+    "흡수된 양분": "Absorbed Nutrients",
     "요소": "Urea",
     "노폐물": "Wastes",
     "단백질": "Proteins",
@@ -315,8 +375,10 @@
     "폐포": "Alveoli",
     "조직 세포": "Tissue Cells",
     "산소": "Oxygen",
+    "산소 (O₂)": "Oxygen (O₂)",
     "이산화탄소": "CO₂",
     "이산화 탄소": "CO₂",
+    "이산화탄소 (CO₂)": "Carbon Dioxide (CO₂)",
     "폐 주변 혈관": "Lung Capillaries",
     "폐 모세혈관": "Pulmonary Capillaries",
     "조직 주변 혈관": "Tissue Capillaries",
@@ -343,7 +405,7 @@
     "조직에서의 교환": "Exchange at Tissues",
     "사구체에서 여과": "Filtration at Glomerulus",
     "세뇨관의 재흡수와 분비": "Reabsorption & Secretion",
-    "집합관에서 물 조절": "Water Regulation in Collecting Duct",
+    "집합관에서 물 조절": "Water Balance in Duct",
     "숨에서 온몸으로": "Lungs to Whole Body",
     "폐에서 산소가 이동": "Gas Movement in Lungs",
     "혈액이 기체를 운반": "Blood Transports Gases",
@@ -416,16 +478,84 @@
     "Bladder": "Urine delivered from the kidneys via the ureters is temporarily stored in the elastic bladder before leaving through the urethra."
   };
 
-  // Canvas에서 여러 줄로 나뉘어 그려지는 문장 사전
+  // Canvas에서 여러 줄로 나뉘어 그려지는 제목·본문·하단 안내 사전
   const CANVAS_PARAGRAPHS = [
+    // 네프론 2줄 제목 (중등)
     {
+      prefixes: ["혈액에서 작은 물질"],
+      ko: "혈액에서 작은 물질 걸러내기",
+      en: "Filtering Small Solutes",
+      maxSkip: 2
+    },
+    {
+      prefixes: ["필요한 물질을 혈액으로"],
+      ko: "필요한 물질을 혈액으로 되돌리기",
+      en: "Returning Needed Solutes",
+      maxSkip: 2
+    },
+    {
+      prefixes: ["소변에 남을 물의 양"],
+      ko: "소변에 남을 물의 양 조절하기",
+      en: "Regulating Water in Urine",
+      maxSkip: 2
+    },
+    // 네프론 본문 (고등·중등)
+    {
+      prefixes: ["혈압에 의해 물과 포도당"],
       ko: "혈압에 의해 물과 포도당, 요소 같은 작은 물질이 여과막을 지나 보먼주머니로 이동합니다. 혈구와 대부분의 단백질은 혈관에 남습니다.",
-      en: "Blood pressure pushes water, glucose, and urea into Bowman's capsule, while blood cells and most proteins stay in blood."
+      en: "Pressure pushes water, glucose, and urea into Bowman's capsule; RBCs and most proteins stay in blood.",
+      maxSkip: 5
     },
     {
-      ko: "물·작은 용질이 혈관 밖으로 나오는 위치를 보세요.",
-      en: "Watch where water and small solutes exit the blood vessel."
+      prefixes: ["물과 작은 물질이 콩팥 속 혈관"],
+      ko: "물과 작은 물질이 콩팥 속 혈관 밖으로 걸러집니다. 적혈구는 혈관 안에 남아 흐릅니다.",
+      en: "Water and small solutes filter out of kidney vessels, while red blood cells stay inside.",
+      maxSkip: 4
     },
+    {
+      prefixes: ["포도당과 물 일부는 세뇨관에서"],
+      ko: "포도당과 물 일부는 세뇨관에서 혈액 쪽으로 되돌아옵니다. 수소 이온 등 일부 물질은 반대 방향으로 세뇨관에 분비됩니다.",
+      en: "Glucose and some water return to blood, while ions like H⁺ are secreted into the tubule.",
+      maxSkip: 5
+    },
+    {
+      prefixes: ["몸에 필요한 물질은 다시 혈액으로"],
+      ko: "몸에 필요한 물질은 다시 혈액으로 들어옵니다. 몸 밖으로 내보낼 물질은 세뇨관으로 옮겨집니다.",
+      en: "Needed substances return to blood, while wastes to be excreted move into the tubule.",
+      maxSkip: 5
+    },
+    {
+      prefixes: ["항이뇨호르몬(ADH)이 증가하면"],
+      ko: "항이뇨호르몬(ADH)이 증가하면 집합관 벽을 통한 물의 재흡수가 늘어납니다. 물이 더 많이 되돌아가면 소변량은 줄어드는 경향이 있습니다.",
+      en: "Higher ADH increases water reabsorption across the collecting duct wall, reducing urine volume.",
+      maxSkip: 6
+    },
+    {
+      prefixes: ["몸이 물을 아껴야 할 때는 콩팥의"],
+      ko: "몸이 물을 아껴야 할 때는 콩팥의 집합관에서 물을 더 많이 되돌려 보냅니다. 그만큼 소변으로 나가는 물이 줄어듭니다.",
+      en: "When conserving water, the collecting duct returns more water to blood, reducing urine output.",
+      maxSkip: 5
+    },
+    // 네프론 하단 안내 문구
+    {
+      prefixes: ["물·작은 용질이 혈관 밖으로"],
+      ko: "물·작은 용질이 혈관 밖으로 나오는 위치를 보세요.",
+      en: "Watch where water and small solutes exit the blood vessel.",
+      maxSkip: 2
+    },
+    {
+      prefixes: ["금빛은 아래쪽 혈관으로"],
+      ko: "금빛은 아래쪽 혈관으로, 보라색은 위쪽 세뇨관으로 이동합니다.",
+      en: "Gold moves down to blood; purple moves up into the tubule.",
+      maxSkip: 2
+    },
+    {
+      prefixes: ["ADH 슬라이더를 움직여"],
+      ko: "ADH 슬라이더를 움직여 집합관 벽을 지나는 물을 비교하세요.",
+      en: "Move the ADH slider to compare water crossing the duct wall.",
+      maxSkip: 2
+    },
+    // 통합·기체 교환 기존 본문
     {
       ko: "소장의 융털에서 흡수된 포도당과 아미노산은 간문맥을 따라 간으로 이동합니다.",
       en: "Glucose and amino acids absorbed in villi travel to the liver via the hepatic portal vein."
@@ -501,7 +631,7 @@
   ];
 
   for (const p of CANVAS_PARAGRAPHS) {
-    if (!EXACT_MAP[p.ko]) EXACT_MAP[p.ko] = p.en;
+    if (p.ko && !EXACT_MAP[p.ko]) EXACT_MAP[p.ko] = p.en;
   }
 
   const REGEX_RULES = [
@@ -514,6 +644,7 @@
     [/^(\d+)\s*mL\/분$/, "$1 mL/min"],
     [/^([0-9.]+)\s*L\/일\s*·\s*지수\s*(\d+)$/, "$1 L/day · Index $2"],
     [/^([0-9.]+)\s*L\/일$/, "$1 L/day"],
+    [/^지수\s*(\d+)$/, "Index $1"],
     [/^경과 시간\s*(\d+)초$/, "Elapsed $1s"],
     [/^🔗 AI 답변 연동:/, "🔗 AI-Linked:"],
     [/강조 중$/, "highlighted"]
@@ -574,6 +705,7 @@
   window.currentLang = localStorage.getItem("organ_ai_lang") || "ko";
   const origTextMap = new WeakMap();
   const translatedTextMap = new WeakMap();
+  const activeCanvasPara = new WeakMap();
   let isTranslating = false;
 
   // 1. /api/chat, /api/simulate 요청에 현재 언어(language) 자동 포함
@@ -618,12 +750,12 @@
     return origSetAttr.call(this, name, value);
   };
 
-  // 3. Canvas 시뮬레이터 내부 한글 텍스트 실시간 번역 (줄바꿈 문장 포함)
+  // 3. Canvas 시뮬레이터 내부 한글 텍스트 실시간 번역 (라벨 보호 + 줄바꿈 문단 감지)
   const origFillText = CanvasRenderingContext2D.prototype.fillText;
   function drawWrappedEnglish(ctx, text, x, y, boxWidth) {
     const fsMatch = String(ctx.font || "").match(/(\d+(?:\.\d+)?)px/);
     const fs = fsMatch ? parseFloat(fsMatch[1]) : 14;
-    const lh = Math.round(fs * 1.42);
+    const lh = Math.round(fs * 1.38);
     let line = "";
     let curY = y;
     for (const word of text.split(" ")) {
@@ -643,22 +775,56 @@
     if (window.currentLang === "en" && typeof text === "string" && /[가-힣]/.test(text)) {
       const norm = text.trim().replace(/\s+/g, " ");
 
-      for (const p of CANVAS_PARAGRAPHS) {
-        if (p.ko.startsWith(norm) && norm.length >= 4) {
-          const boxW = maxWidth !== undefined ? maxWidth : (x > 520 ? Math.max(185, 862 - x) : 820);
-          return drawWrappedEnglish(this, p.en, x, y, boxW);
-        }
-        if (p.ko.includes(norm) && !p.ko.startsWith(norm)) {
+      // 3-1. 직전 줄바꿈 문단의 연속 줄인지 확인 (같은 x, 같은 font, 일반 줄간격 이내)
+      const active = activeCanvasPara.get(this);
+      if (active) {
+        const sameCol = Math.abs(x - active.x) <= 3;
+        const sameFont = this.font === active.font;
+        const dy = y - active.lastY;
+        if (sameCol && sameFont && dy > 0 && dy <= active.maxDy && active.linesLeft > 0) {
+          active.lastY = y;
+          active.linesLeft -= 1;
           return;
+        }
+        activeCanvasPara.delete(this);
+      }
+
+      // 3-2. 단일 라벨·단계 탭·범례 완전 일치 매칭 최우선 처리
+      const exact = translateString(text);
+      if (exact && !/[가-힣]/.test(exact)) {
+        return maxWidth !== undefined
+          ? origFillText.call(this, exact, x, y, maxWidth)
+          : origFillText.call(this, exact, x, y);
+      }
+
+      // 3-3. 여러 줄로 나뉘어 그려지는 문단·제목 첫 줄 매칭
+      for (const p of CANVAS_PARAGRAPHS) {
+        const matched = p.prefixes
+          ? p.prefixes.some((pre) => norm.startsWith(pre))
+          : (norm.length >= 6 && p.ko.startsWith(norm) && (p.ko.length === norm.length || p.ko[norm.length] === " "));
+        if (matched) {
+          const fsMatch = String(this.font || "").match(/(\d+(?:\.\d+)?)px/);
+          const fs = fsMatch ? parseFloat(fsMatch[1]) : 14;
+          const boxW = maxWidth !== undefined ? maxWidth : (x > 520 ? Math.max(195, 868 - x) : 820);
+          activeCanvasPara.set(this, {
+            x,
+            lastY: y,
+            font: this.font,
+            maxDy: Math.max(26, fs * 1.9),
+            linesLeft: p.maxSkip || 4
+          });
+          return drawWrappedEnglish(this, p.en, x, y, boxW);
         }
       }
 
-      const translated = translateString(text);
-      if (translated) {
+      // 3-4. 부분 치환 결과라도 있으면 출력
+      if (exact) {
         return maxWidth !== undefined
-          ? origFillText.call(this, translated, x, y, maxWidth)
-          : origFillText.call(this, translated, x, y);
+          ? origFillText.call(this, exact, x, y, maxWidth)
+          : origFillText.call(this, exact, x, y);
       }
+    } else {
+      activeCanvasPara.delete(this);
     }
     return maxWidth !== undefined
       ? origFillText.call(this, text, x, y, maxWidth)
@@ -668,18 +834,32 @@
   function translateCore(core) {
     if (EXACT_MAP[core]) return EXACT_MAP[core];
 
+    // 전체 문자열 정규식 먼저 적용 (예: "1.08 L/일 · 지수 1007")
+    let regexOut = core;
+    let regexChanged = false;
+    for (const [re, rep] of REGEX_RULES) {
+      if (re.test(regexOut)) {
+        regexOut = regexOut.replace(re, rep);
+        regexChanged = true;
+      }
+    }
+    if (regexChanged) return regexOut;
+
+    // "<숫자> <단계명>" 패턴 처리
     const numStep = core.match(/^(\d+)\s+(.+)$/);
     if (numStep) {
       const restEn = translateCore(numStep[2].trim());
       if (restEn) return numStep[1] + " " + restEn;
     }
 
+    // "<기관명> 확대 관찰" 패턴 처리
     const closeupMatch = core.match(/^(.+?)\s*확대 관찰$/);
     if (closeupMatch) {
       const organEn = EXACT_MAP[closeupMatch[1].trim()] || closeupMatch[1].trim();
       return organEn + " Close-up";
     }
 
+    // "A · B" 또는 "A·B" 결합 문자열 분할 번역
     if (core.includes(" · ")) {
       const parts = core.split(" · ");
       let anyChanged = false;
@@ -706,15 +886,7 @@
       if (anyChanged) return mapped.join(" · ");
     }
 
-    let out = core;
-    let changed = false;
-    for (const [re, rep] of REGEX_RULES) {
-      if (re.test(out)) {
-        out = out.replace(re, rep);
-        changed = true;
-      }
-    }
-    return changed ? out : null;
+    return null;
   }
 
   function translateString(raw) {
