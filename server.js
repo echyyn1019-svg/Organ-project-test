@@ -534,7 +534,7 @@ function simulationField(value, limit) {
 
 function parseSingleScenePlan(text, mode) {
   const raw = readSimulationJson(text);
-  const scene = raw && normalizeImageScene({...raw, mode, render: "layered"});
+  const scene = raw && normalizeImageScene({...raw, mode});
   const explanation = simulationField(raw?.explanation, 180);
   if (!scene?.structures?.length || !explanation || !Array.isArray(raw.concepts)) return null;
   const concepts = raw.concepts.slice(0, 2).map(item => ({
