@@ -3,6 +3,17 @@
   "use strict";
 
   const EXACT_MAP = {
+    "이자에서 나온 소화액은 이자관을 통해 소장으로 이동합니다.": "Digestive juice released from the pancreas moves into the small intestine through the pancreatic duct.",
+    "소장에서 흡수된 양분은 혈액을 통해 간으로 이동할 수 있고, 간에서 만들어진 요소는 혈액을 타고 콩팥으로 이동합니다.": "Nutrients absorbed in the small intestine can move to the liver via blood, and urea made in the liver travels to the kidneys via blood.",
+    "음식물이 식도를 내려가는 것은 중력만으로 되는 것이 아니라 식도 벽의 움직임도 돕습니다.": "Food does not move down the esophagus by gravity alone; movements of the esophageal wall also help push it along.",
+    "산소를 실은 혈액": "Oxygen-Carrying Blood",
+    "혈액 속 노폐물": "Wastes in Blood",
+    "폐 주변 혈관": "Vessels Around Lungs",
+    "조직 주변 혈관": "Vessels Around Tissues",
+    "숨에서 온몸으로": "From Lungs to Body",
+    "폐에서 산소가 이동": "Oxygen Moves in Lungs",
+    "혈액이 기체를 운반": "Blood Transports Gases",
+    "조직에서 기체가 이동": "Gases Move in Tissues",
     "이와 혀가 음식물을 잘게 부수고 섞습니다. 침은 녹말의 소화를 시작합니다.": "Teeth and tongue break down and mix food mechanically, and saliva begins starch digestion.",
     "식도는 음식물을 위로 보내는 관이며, 벽의 꿈틀 운동(연동 운동)으로 음식물이 이동합니다.": "The esophagus is a tube that carries food to the stomach as food moves by wave-like peristalsis of its wall.",
     "음식물이 잘게 부서지고 소화되면 소장에서 양분이 흡수되어 혈액을 통해 온몸으로 이동합니다.": "Once food is broken down and digested, nutrients are absorbed in the small intestine and travel throughout the body via blood.",
@@ -282,6 +293,11 @@
   };
 
   const CANVAS_PARAGRAPHS = [
+    { ko: "폐에 들어온 산소는 혈액을 타고 온몸의 세포로 이동합니다.", en: "Oxygen entering the lungs travels through blood to cells throughout the body." },
+    { ko: "간에서 만들어진 노폐물은 혈액을 따라 콩팥으로 이동해 오줌으로 나갑니다.", en: "Wastes produced in the liver travel via blood to the kidneys and exit in urine." },
+    { ko: "산소는 폐포에서 혈액으로, 이산화탄소는 혈액에서 폐포로 이동합니다.", en: "Oxygen moves from alveoli into blood, and carbon dioxide moves from blood into alveoli." },
+    { ko: "적혈구는 산소를 싣고 온몸의 혈관을 따라 이동합니다.", en: "Red blood cells carry oxygen and travel along blood vessels throughout the body." },
+    { ko: "산소는 혈액에서 세포로, 이산화탄소는 세포에서 혈액으로 이동합니다.", en: "Oxygen moves from blood to cells, and carbon dioxide moves from cells to blood." },
     { ko: "폐에서 혈액에 들어온 산소는 심장의 펌프 작용으로 몸의 세포에 도달합니다.", en: "Oxygen entering blood from the lungs reaches body cells via the heart's pumping action." },
     { ko: "간에서 만들어진 요소는 혈액을 따라 콩팥으로 이동하고 일부가 소변에 섞여 배출됩니다.", en: "Urea produced in the liver travels via blood to the kidneys, where part is excreted in urine." },
     { ko: "적혈구 속 헤모글로빈은 산소를 싣고 온몸의 모세혈관으로 이동합니다.", en: "Hemoglobin in red blood cells carries oxygen and moves into capillaries throughout the body." },
