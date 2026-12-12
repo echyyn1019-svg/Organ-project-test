@@ -3,6 +3,10 @@
   "use strict";
 
   const EXACT_MAP = {
+    "숨에서 근육으로": "From Lungs to Muscle",
+    "간에서 콩팥으로": "From Liver to Kidney",
+    "혈액을 따라 이동": "Transport via Bloodstream",
+    "조직에서의 교환": "Exchange at Tissues",
     "답변을 준비하고 있어요…": "Preparing response…",
     "식도": "Esophagus",
     "쓸개": "Gallbladder",
@@ -235,6 +239,10 @@
   };
 
   const CANVAS_PARAGRAPHS = [
+    { ko: "폐에서 혈액에 들어온 산소는 심장의 펌프 작용으로 몸의 세포에 도달합니다.", en: "Oxygen entering blood from the lungs reaches body cells via the heart's pumping action." },
+    { ko: "간에서 만들어진 요소는 혈액을 따라 콩팥으로 이동하고 일부가 소변에 섞여 배출됩니다.", en: "Urea produced in the liver travels via blood to the kidneys, where part is excreted in urine." },
+    { ko: "적혈구 속 헤모글로빈은 산소를 싣고 온몸의 모세혈관으로 이동합니다.", en: "Hemoglobin in red blood cells carries oxygen and moves into capillaries throughout the body." },
+    { ko: "산소는 조직으로, 조직에서 생긴 이산화 탄소는 혈액으로 확산합니다.", en: "Oxygen diffuses into tissues, while carbon dioxide from tissues diffuses into blood." },
     { ko: "소장의 융털에서 흡수된 포도당과 아미노산은 간문맥을 따라 간으로 이동합니다.", en: "Glucose and amino acids absorbed in villi travel to the liver via the hepatic portal vein." },
     { ko: "폐포의 산소는 혈액으로 확산하고, 혈액의 이산화 탄소는 폐포로 확산합니다.", en: "Oxygen diffuses from alveoli into blood, while CO₂ diffuses from blood into alveoli." },
     { prefixes: ["혈압에 의해 물과 포도당"], ko: "혈압에 의해 물과 포도당, 요소 같은 작은 물질이 여과막을 지나 보먼주머니로 이동합니다.", en: "Pressure pushes water, glucose, and urea into Bowman's capsule; RBCs and most proteins stay in blood.", maxSkip: 5 },
