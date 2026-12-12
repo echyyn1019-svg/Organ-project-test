@@ -1,4 +1,4 @@
-// lang-toggle.js - 한/영 전환 + 타이밍 충돌 해결 + 60fps 3D 장기 실시간 수축/흐름 엔진 + 코드 팝업 자동 통과
+// lang-toggle.js - 한/영 전환 + GPT-6.3 Astra 60fps 메커니즘 시뮬레이션 직결 모듈
 (function () {
   "use strict";
 
@@ -390,28 +390,13 @@
     "오줌의 양 조절": "Adjusting Urine Volume",
 
     "시뮬레이션 만들기": "Create Simulation",
-    "관찰할 기관과 움직임을 입력하세요.": "Enter the organ and physiological motion to observe.",
+    "관찰할 기관과 움직임을 입력하세요.": "Enter the organ and physiological mechanism to simulate.",
     "🔄 다시 생성": "🔄 Regenerate",
     "⬇ HTML 저장": "⬇ Save HTML",
     "어떤 작용을 관찰할까요?": "Which physiological process would you like to observe?",
     "예: 사구체에서 물과 작은 용질이 보먼주머니로 이동하고 적혈구가 혈관에 남는 모습을 보고 싶어요.": "e.g., What happens in the stomach when drinking coffee, or glomerular filtration in the kidney.",
-    "요청한 작용을 한 장면으로 구성하는 중입니다.": "Composing the requested mechanism into a 3D scene...",
-    "GPT Image가 주제에 맞는 그림을 그리고 있습니다.": "GPT Image is rendering the 3D anatomical cutaway...",
-    "GPT Image가 움직이는 장면을 만들고 있습니다.": "GPT Image is rendering the animated scene...",
-    "GPT Image가 애니메이션을 만들고 있습니다.": "GPT Image is generating the animation...",
     "시뮬레이션을 만들지 못했습니다. 다시 시도해 주세요.": "Failed to create simulation. Please try again.",
-    "시뮬레이션을 생성하는 중입니다.": "Generating simulation...",
-    "장면을 그리는 중입니다.": "Drawing 3D anatomical cutaway...",
-    "애니메이션을 만드는 중입니다.": "Generating animation...",
-    "프레임을 확인하는 중입니다.": "Verifying simulation...",
-    "영상을 부드럽게 다듬는 중입니다.": "Smoothing animation...",
-    "다시 시도하는 중입니다.": "Retrying generation...",
     "주제": "Topic",
-    "GPT Image 시뮬레이션 생성": "Generate GPT Image Simulation",
-    "기존 수업용 생성 코드로 GPT Image를 호출합니다.": "Enter the class access code to generate a GPT Image simulation.",
-    "수업용 생성 코드": "Class Access Code",
-    "취소": "Cancel",
-    "생성 시작": "Start Generation",
 
     "AI 기관계 튜터": "AI Organ Systems Tutor",
     "학습 수준": "Grade Level",
@@ -490,9 +475,6 @@
   const REGEX_RULES = [
     [/^🔬\s*시뮬레이션으로 보기:\s*/, "🔬 View as Simulation: "],
     [/^⚙️\s*내장 시뮬레이터 열기/, "⚙️ Open Built-in Simulator"],
-    [/^GPT Image가 .*그리고 있습니다\.?$/, "GPT Image is rendering the 3D anatomical cutaway..."],
-    [/^GPT Image가 .*만들고 있습니다\.?$/, "GPT Image is generating the animation..."],
-    [/^GPT Image가 .*확인하고 있습니다\.?$/, "Verifying simulation..."],
     [/^(\d+)\s*회\/분$/, "$1 /min"],
     [/^(\d+)\s*mL\/분$/, "$1 mL/min"],
     [/^([0-9.]+)\s*L\/일\s*·\s*지수\s*(\d+)$/, "$1 L/day · Index $2"],
@@ -503,34 +485,9 @@
     [/강조 중$/, "highlighted"]
   ];
 
-  const IFRAME_UI_REPLACEMENTS = [
-    [">작용 원리<", ">Mechanism<"],
-    [">기관·구조<", ">Organs & Structures<"],
-    [">기관 · 구조<", ">Organs & Structures<"],
-    [">핵심 개념<", ">Key Concepts<"],
-    [">핵심 용어<", ">Key Terms<"],
-    [">관찰 단계<", ">Observation Steps<"],
-    [">관찰 순서<", ">Observation Sequence<"],
-    [">관찰 지점<", ">Observation Points<"],
-    [">추적 물질<", ">Tracked Substances<"],
-    [">범례<", ">Legend<"],
-    [">처음부터<", ">Restart<"],
-    [">재생 속도<", ">Playback Speed<"],
-    [">재생 속도 ", ">Playback Speed "],
-    [">일시정지<", ">Pause<"],
-    [">다시 재생<", ">Replay<"],
-    [">재생<", ">Play<"],
-    ['"일시정지"', '"Pause"'],
-    ['"재생"', '"Play"'],
-    ['"처음부터"', '"Restart"'],
-    ["'일시정지'", "'Pause'"],
-    ["'재생'", "'Play'"],
-    ["'처음부터'", "'Restart'"]
-  ];
-
   const PLACEHOLDERS = {
     customSimInput: {
-      ko: "직접 시뮬레이션 주제를 입력하세요 (예: 커피를 마셨을 때 위에서 일어나는 일)",
+      ko: "직접 시뮬레이션 주제를 입력하세요 (예: 커피를 마셨을 때 위에서의 변화)",
       en: "Enter a physiological topic (e.g., What happens in the stomach when drinking coffee)"
     },
     chatInput: {
@@ -559,495 +516,225 @@
   const translatedTextMap = new WeakMap();
   const activeCanvasPara = new WeakMap();
   let isTranslating = false;
-  let latestSimPlan = null;
-  let latestSimResult = null;
 
-  function safeJsonEmbed(obj) {
-    return JSON.stringify(obj)
-      .replace(/</g, "\\u003c")
-      .replace(/>/g, "\\u003e")
-      .replace(/&/g, "\\u0026");
+  // =========================================================================
+  // 1. GPT-6.3 Astra 60fps 인터랙티브 시뮬레이션 직접 생성 컨트롤러
+  // =========================================================================
+  let astraBusy = false;
+  let astraLastTopic = "";
+  let astraLastContext = "";
+  let astraLastHtml = "";
+  let astraElapsedTimer = null;
+
+  function openAiSimTab() {
+    if (typeof window.switchTab === "function") {
+      window.switchTab("aisim");
+      return;
+    }
+    const tabBtn = document.querySelector('.tab-btn[data-tab="aisim"]');
+    if (tabBtn) tabBtn.click();
   }
 
-  // 60fps 3D 장기 실시간 수축/파동 변형 + 입체 생물학 입자 엔진
-  function buildSmoothSimHtml(plan, result, lang) {
-    const isEn = lang === "en";
-    const ui = isEn
-      ? {
-          mech: "Mechanism",
-          allFlow: "All Flow",
-          stepAuto: "Auto Steps",
-          labelsOn: "Labels On",
-          labelsOff: "Labels Off",
-          pause: "Pause",
-          play: "Play",
-          speed: "Speed",
-          organs: "Organs & Structures",
-          concepts: "Key Concepts",
-          stepPrefix: "Step",
-          badge: "60fps Live 3D Mechanism"
-        }
-      : {
-          mech: "작용 원리",
-          allFlow: "전체 흐름 보기",
-          stepAuto: "단계별 순환",
-          labelsOn: "라벨 표시",
-          labelsOff: "라벨 숨김",
-          pause: "일시정지",
-          play: "재생",
-          speed: "속도",
-          organs: "기관 · 구조",
-          concepts: "핵심 개념",
-          stepPrefix: "단계",
-          badge: "60fps 실시간 3D 메커니즘"
-        };
-
-    const payload = {
-      title: plan.title || result.title || "",
-      explanation: plan.explanation || "",
-      image: result.image,
-      materials: result.materials || plan.materials || [],
-      structures: result.structures || plan.structures || [],
-      sequence: plan.sequence || [],
-      concepts: plan.concepts || [],
-      ui
-    };
-
-    return [
-      "<!doctype html>",
-      '<html lang="' + (isEn ? "en" : "ko") + '">',
-      "<head>",
-      '<meta charset="utf-8">',
-      '<meta name="viewport" content="width=device-width, initial-scale=1">',
-      "<title>" + String(payload.title).replace(/</g, "&lt;") + "</title>",
-      "<style>",
-      "*{box-sizing:border-box}html,body{margin:0;height:100%;background:#07111e;color:#e6f0fa;font-family:'Pretendard','Malgun Gothic','Apple SD Gothic Neo',sans-serif}",
-      ".wrap{min-height:100%;padding:14px;display:grid;grid-template-columns:minmax(300px,1.14fr) minmax(260px,0.86fr);gap:14px;align-items:start}",
-      "@media(max-width:760px){.wrap{grid-template-columns:1fr}}",
-      ".stage-card{background:#0b182a;border:1px solid #1e334d;border-radius:16px;overflow:hidden;box-shadow:0 14px 36px rgb(0 0 0 / 45%)}",
-      ".stage-top{padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid #1b2f48;background:#0d1c30}",
-      ".stage-top h1{margin:0;font-size:16px;font-weight:800;color:#f8fafc;letter-spacing:-0.02em}",
-      ".pill-live{font-size:11px;font-weight:700;padding:3px 9px;border-radius:999px;background:#0f766e33;color:#5ef2c0;border:1px solid #14b8a655;white-space:nowrap}",
-      ".canvas-box{position:relative;width:100%;aspect-ratio:1/1;background:#081321;overflow:hidden}",
-      "canvas{display:block;width:100%;height:100%}",
-      ".legend-float{position:absolute;left:10px;right:10px;bottom:10px;display:flex;flex-wrap:wrap;justify-content:center;gap:6px;pointer-events:none}",
-      ".leg-item{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;background:rgb(8 19 33 / 86%);border:1px solid rgb(148 163 184 / 28%);font-size:11.5px;font-weight:700;color:#f1f5f9;backdrop-filter:blur(6px)}",
-      ".leg-dot{width:9px;height:9px;border-radius:50%;box-shadow:0 0 8px currentColor}",
-      ".controls{padding:10px 12px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid #1b2f48;background:#0d1c30}",
-      ".btn-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}",
-      ".cbtn{border:1px solid #2b4564;background:#13263e;color:#dbeafe;border-radius:9px;padding:6px 11px;font-size:12px;font-weight:700;cursor:pointer;transition:.15s}",
-      ".cbtn:hover{background:#1c3554}",
-      ".cbtn.active{background:#0f766e;border-color:#14b8a6;color:#fff;box-shadow:0 0 12px #14b8a655}",
-      ".speed-wrap{display:flex;align-items:center;gap:6px;font-size:12px;color:#94a3b8;font-weight:700}",
-      ".speed-wrap select{background:#13263e;color:#f1f5f9;border:1px solid #2b4564;border-radius:8px;padding:4px 8px;font:inherit}",
-      ".side{display:flex;flex-direction:column;gap:12px}",
-      ".box{background:#0b182a;border:1px solid #1e334d;border-radius:14px;padding:12px 14px}",
-      ".box h2{margin:0 0 8px;font-size:13.5px;color:#5ef2c0;letter-spacing:-0.01em}",
-      ".exp{margin:0;font-size:13px;line-height:1.58;color:#dbeafe}",
-      ".steps{display:grid;gap:7px;margin-top:10px}",
-      ".step-btn{width:100%;text-align:left;border:1px solid #1e3550;background:#0f2035;color:#cbd5e1;border-radius:11px;padding:9px 11px;cursor:pointer;transition:.15s}",
-      ".step-btn:hover{border-color:#38bdf8}",
-      ".step-btn.active{border-color:#5ef2c0;background:#112c3c;color:#fff;box-shadow:0 0 14px #14b8a62a}",
-      ".step-head{display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:800;margin-bottom:3px}",
-      ".step-num{font-size:10.5px;padding:2px 7px;border-radius:999px;background:#1e3a5f;color:#7dd3fc}",
-      ".step-btn.active .step-num{background:#0f766e;color:#fff}",
-      ".step-obs{font-size:12px;line-height:1.48;color:#cbd5e1}",
-      ".step-route{margin-top:4px;font-size:11px;color:#7dd3fc;font-weight:700}",
-      ".list-grid{display:grid;gap:7px}",
-      ".info-item{background:#0f2035;border:1px solid #1b314c;border-radius:10px;padding:8px 10px}",
-      ".info-item strong{display:block;font-size:12.5px;color:#f8fafc;margin-bottom:2px}",
-      ".info-item span{font-size:11.8px;line-height:1.45;color:#94a3b8}",
-      "</style>",
-      "</head>",
-      "<body>",
-      '<div class="wrap">',
-      '  <div class="stage-card">',
-      '    <div class="stage-top"><h1 id="simTitle"></h1><span class="pill-live" id="liveBadge"></span></div>',
-      '    <div class="canvas-box"><canvas id="simCanvas" width="900" height="900"></canvas><div class="legend-float" id="legendFloat"></div></div>',
-      '    <div class="controls">',
-      '      <div class="btn-row">',
-      '        <button class="cbtn active" id="btnAll" type="button"></button>',
-      '        <button class="cbtn" id="btnAuto" type="button"></button>',
-      '        <button class="cbtn" id="btnPlay" type="button"></button>',
-      '        <button class="cbtn active" id="btnLabels" type="button"></button>',
-      '      </div>',
-      '      <label class="speed-wrap"><span id="speedLbl"></span><select id="speedSel"><option value="0.5">0.5x</option><option value="1" selected>1x</option><option value="1.5">1.5x</option><option value="2">2x</option></select></label>',
-      '    </div>',
-      '  </div>',
-      '  <div class="side">',
-      '    <div class="box"><h2 id="mechTitle"></h2><p class="exp" id="mechExp"></p><div class="steps" id="stepsWrap"></div></div>',
-      '    <div class="box"><h2 id="conceptsTitle"></h2><div class="list-grid" id="conceptsWrap"></div></div>',
-      '    <div class="box"><h2 id="organsTitle"></h2><div class="list-grid" id="organsWrap"></div></div>',
-      '  </div>',
-      "</div>",
-      "<script>",
-      "const DATA = " + safeJsonEmbed(payload) + ";",
-      "(function(){",
-      "  const ui = DATA.ui;",
-      "  const canvas = document.getElementById('simCanvas');",
-      "  const ctx = canvas.getContext('2d');",
-      "  const S = 900, B = 512, STRIPS = 48;",
-      "  const srcBuf = document.createElement('canvas'); srcBuf.width = B; srcBuf.height = B;",
-      "  const srcCtx = srcBuf.getContext('2d');",
-      "  const tmpBuf = document.createElement('canvas'); tmpBuf.width = B; tmpBuf.height = B;",
-      "  const tmpCtx = tmpBuf.getContext('2d');",
-      "  const DEFAULT_COLORS = ['#5ef2c0','#ffd15c','#c9a8ff','#5ccbff'];",
-      "  const matColor = new Map();",
-      "  (DATA.materials || []).forEach((m, i) => matColor.set(m.name, m.color || DEFAULT_COLORS[i % DEFAULT_COLORS.length]));",
-      "  const structMap = new Map();",
-      "  (DATA.structures || []).forEach(st => structMap.set(st.name, st));",
-      "  function esc(v){ return String(v || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }",
-      "  document.getElementById('simTitle').textContent = DATA.title;",
-      "  document.getElementById('liveBadge').textContent = ui.badge;",
-      "  document.getElementById('mechTitle').textContent = ui.mech;",
-      "  document.getElementById('mechExp').textContent = DATA.explanation;",
-      "  document.getElementById('conceptsTitle').textContent = ui.concepts;",
-      "  document.getElementById('organsTitle').textContent = ui.organs;",
-      "  document.getElementById('speedLbl').textContent = ui.speed;",
-      "  const btnAll = document.getElementById('btnAll');",
-      "  const btnAuto = document.getElementById('btnAuto');",
-      "  const btnPlay = document.getElementById('btnPlay');",
-      "  const btnLabels = document.getElementById('btnLabels');",
-      "  const speedSel = document.getElementById('speedSel');",
-      "  const legendFloat = document.getElementById('legendFloat');",
-      "  const stepsWrap = document.getElementById('stepsWrap');",
-      "  const conceptsWrap = document.getElementById('conceptsWrap');",
-      "  const organsWrap = document.getElementById('organsWrap');",
-      "  let mode = 'all', focusStep = -1, playing = true, showLabels = true, speed = 1, simTime = 0, lastTs = performance.now();",
-      "  (DATA.materials || []).forEach((m, i) => {",
-      "    const c = matColor.get(m.name) || DEFAULT_COLORS[i % DEFAULT_COLORS.length];",
-      "    const el = document.createElement('span');",
-      "    el.className = 'leg-item';",
-      "    el.innerHTML = '<i class=\"leg-dot\" style=\"background:' + c + ';color:' + c + '\"></i><span>' + esc(m.name) + '</span>';",
-      "    legendFloat.appendChild(el);",
-      "  });",
-      "  (DATA.concepts || []).forEach(c => {",
-      "    const el = document.createElement('div');",
-      "    el.className = 'info-item';",
-      "    el.innerHTML = '<strong>' + esc(c.name) + '</strong><span>' + esc(c.meaning) + '</span>';",
-      "    conceptsWrap.appendChild(el);",
-      "  });",
-      "  (DATA.structures || []).forEach(st => {",
-      "    const el = document.createElement('div');",
-      "    el.className = 'info-item';",
-      "    el.innerHTML = '<strong>' + esc(st.name) + '</strong><span>' + esc(st.role) + '</span>';",
-      "    organsWrap.appendChild(el);",
-      "  });",
-      "  const stepButtons = [];",
-      "  (DATA.sequence || []).forEach((seq, idx) => {",
-      "    const b = document.createElement('button');",
-      "    b.type = 'button';",
-      "    b.className = 'step-btn';",
-      "    const routeTxt = seq.from && seq.to ? (seq.from + ' → ' + seq.to + (seq.process ? ' · ' + seq.process : '')) : (seq.process || '');",
-      "    b.innerHTML = '<div class=\"step-head\"><span class=\"step-num\">' + esc(ui.stepPrefix) + ' ' + (idx + 1) + '</span><span>' + esc(seq.title) + '</span></div>' +",
-      "      '<div class=\"step-obs\">' + esc(seq.observation) + '</div>' +",
-      "      (routeTxt ? '<div class=\"step-route\">' + esc(routeTxt) + '</div>' : '');",
-      "    b.addEventListener('click', () => { mode = 'step'; focusStep = idx; updateButtons(); });",
-      "    stepsWrap.appendChild(b);",
-      "    stepButtons.push(b);",
-      "  });",
-      "  function updateButtons() {",
-      "    btnAll.textContent = ui.allFlow;",
-      "    btnAuto.textContent = ui.stepAuto;",
-      "    btnPlay.textContent = playing ? ui.pause : ui.play;",
-      "    btnLabels.textContent = showLabels ? ui.labelsOn : ui.labelsOff;",
-      "    btnAll.classList.toggle('active', mode === 'all');",
-      "    btnAuto.classList.toggle('active', mode === 'auto');",
-      "    btnLabels.classList.toggle('active', showLabels);",
-      "    const activeIdx = mode === 'auto' ? Math.floor((simTime / 4.2) % Math.max(1, DATA.sequence.length)) : focusStep;",
-      "    stepButtons.forEach((b, i) => b.classList.toggle('active', mode !== 'all' && i === activeIdx));",
-      "  }",
-      "  btnAll.addEventListener('click', () => { mode = 'all'; focusStep = -1; updateButtons(); });",
-      "  btnAuto.addEventListener('click', () => { mode = 'auto'; updateButtons(); });",
-      "  btnPlay.addEventListener('click', () => { playing = !playing; updateButtons(); });",
-      "  btnLabels.addEventListener('click', () => { showLabels = !showLabels; updateButtons(); });",
-      "  speedSel.addEventListener('change', () => { speed = Number(speedSel.value) || 1; });",
-      "  updateButtons();",
-      "  function roundBox(c, x, y, w, h, r) {",
-      "    if (c.roundRect) { c.beginPath(); c.roundRect(x, y, w, h, r); return; }",
-      "    c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r);",
-      "    c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();",
-      "  }",
-      "  function buildSpline(rawPts) {",
-      "    const pts = rawPts.map(p => ({ x: (p.x / 100) * S, y: (p.y / 100) * S }));",
-      "    if (pts.length < 2) return null;",
-      "    const samples = [], stepsPerSeg = 26;",
-      "    for (let i = 0; i < pts.length - 1; i++) {",
-      "      const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)];",
-      "      for (let j = 0; j <= stepsPerSeg; j++) {",
-      "        if (i > 0 && j === 0) continue;",
-      "        const t = j / stepsPerSeg, t2 = t * t, t3 = t2 * t;",
-      "        const x = 0.5 * ((2 * p1.x) + (-p0.x + p2.x) * t + (2 * p0.x - 5 * p1.x + 4 * p2.x - p3.x) * t2 + (-p0.x + 3 * p1.x - 3 * p2.x + p3.x) * t3);",
-      "        const y = 0.5 * ((2 * p1.y) + (-p0.y + p2.y) * t + (2 * p0.y - 5 * p1.y + 4 * p2.y - p3.y) * t2 + (-p0.y + 3 * p1.y - 3 * p2.y + p3.y) * t3);",
-      "        samples.push({ x, y });",
-      "      }",
-      "    }",
-      "    const cum = [0]; let total = 0;",
-      "    for (let i = 1; i < samples.length; i++) {",
-      "      total += Math.hypot(samples[i].x - samples[i - 1].x, samples[i].y - samples[i - 1].y);",
-      "      cum.push(total);",
-      "    }",
-      "    if (total < 1) return null;",
-      "    function at(u) {",
-      "      const target = Math.max(0, Math.min(1, u)) * total;",
-      "      let lo = 0, hi = cum.length - 1;",
-      "      while (lo + 1 < hi) { const mid = (lo + hi) >> 1; if (cum[mid] <= target) lo = mid; else hi = mid; }",
-      "      const span = cum[hi] - cum[lo] || 1, frac = (target - cum[lo]) / span;",
-      "      return {",
-      "        x: samples[lo].x + (samples[hi].x - samples[lo].x) * frac,",
-      "        y: samples[lo].y + (samples[hi].y - samples[lo].y) * frac,",
-      "        ang: Math.atan2(samples[hi].y - samples[lo].y, samples[hi].x - samples[lo].x)",
-      "      };",
-      "    }",
-      "    return { samples, total, at };",
-      "  }",
-      "  const compiledSteps = (DATA.sequence || []).map((seq, idx) => {",
-      "    const flows = [], deforms = [], transforms = [];",
-      "    const motions = Array.isArray(seq.motion) ? seq.motion : [];",
-      "    motions.forEach(m => {",
-      "      if (m.kind === 'flow' && Array.isArray(m.points) && m.points.length >= 2) {",
-      "        const sp = buildSpline(m.points);",
-      "        if (sp) flows.push({ spline: sp, materials: (m.materials && m.materials.length ? m.materials : seq.materials) || [] });",
-      "      } else if (m.kind === 'deform') {",
-      "        const st = structMap.get(m.target); if (st) deforms.push({ st, change: m.change, axis: m.axis });",
-      "      } else if (m.kind === 'transform') {",
-      "        const st = structMap.get(m.target); if (st) transforms.push({ st, input: m.input, output: m.output });",
-      "      }",
-      "    });",
-      "    if (!flows.length && seq.from && seq.to && seq.from !== seq.to) {",
-      "      const a = structMap.get(seq.from), b = structMap.get(seq.to);",
-      "      if (a && b) {",
-      "        const mx = (a.x + b.x) / 2 + (b.y - a.y) * 0.14;",
-      "        const my = (a.y + b.y) / 2 - (b.x - a.x) * 0.14;",
-      "        const sp = buildSpline([a, { x: Math.max(8, Math.min(92, mx)), y: Math.max(8, Math.min(88, my)) }, b]);",
-      "        if (sp) flows.push({ spline: sp, materials: seq.materials || [] });",
-      "      }",
-      "    }",
-      "    return { idx, flows, deforms, transforms, structures: seq.structures || [] };",
-      "  });",
-      "  const bgImg = new Image();",
-      "  let imgLoaded = false;",
-      "  bgImg.onload = () => { srcCtx.drawImage(bgImg, 0, 0, B, B); imgLoaded = true; };",
-      "  bgImg.src = DATA.image;",
-      "  // 2-Pass 실시간 장기 조직 변형(연동운동·수축·박동·괄약근 개폐)",
-      "  function drawLivingOrgan(t, activeIdx) {",
-      "    if (!imgLoaded) return;",
-      "    const activeDeforms = [];",
-      "    compiledSteps.forEach(st => {",
-      "      const w = mode === 'all' ? 1 : (st.idx === activeIdx ? 1.25 : 0.2);",
-      "      st.deforms.forEach(d => activeDeforms.push({",
-      "        cx: d.st.x / 100, cy: d.st.y / 100, r: Math.max(0.14, (d.st.radius || 14) / 100),",
-      "        change: d.change, w",
-      "      }));",
-      "    });",
-      "    tmpCtx.fillStyle = '#081321'; tmpCtx.fillRect(0, 0, B, B);",
-      "    const sh = B / STRIPS;",
-      "    for (let i = 0; i < STRIPS; i++) {",
-      "      const ny = (i + 0.5) / STRIPS;",
-      "      const edge = Math.sin(Math.PI * ny);",
-      "      let scaleX = 1 + Math.sin(t * 2.5 - ny * 7.5) * 0.014 * edge;",
-      "      let shiftX = Math.sin(t * 2.1 - ny * 6.0) * 2.4 * edge;",
-      "      for (let k = 0; k < activeDeforms.length; k++) {",
-      "        const d = activeDeforms[k];",
-      "        const wy = Math.exp(-Math.pow((ny - d.cy) / (d.r * 0.95), 2)) * edge * d.w;",
-      "        let amp = 0;",
-      "        if (d.change === 'contract' || d.change === 'close') {",
-      "          amp = -0.052 * (0.5 - 0.5 * Math.cos(t * 3.6 - (ny - d.cy) * 8)) * wy;",
-      "        } else if (d.change === 'expand' || d.change === 'open') {",
-      "          amp = 0.048 * (0.5 - 0.5 * Math.cos(t * 3.2)) * wy;",
-      "        } else {",
-      "          amp = -0.056 * Math.pow(0.5 + 0.5 * Math.sin(t * 4.6), 4) * wy;",
-      "        }",
-      "        scaleX += amp;",
-      "        shiftX += (0.5 - d.cx) * amp * B * 0.6;",
-      "      }",
-      "      scaleX = Math.max(0.91, Math.min(1.09, scaleX));",
-      "      const dw = B * scaleX;",
-      "      tmpCtx.drawImage(srcBuf, 0, i * sh, B, sh + 1, (B - dw) / 2 + shiftX, i * sh, dw, sh + 1.5);",
-      "    }",
-      "    const sw = B / STRIPS, dstW = S / STRIPS;",
-      "    for (let j = 0; j < STRIPS; j++) {",
-      "      const nx = (j + 0.5) / STRIPS;",
-      "      const edge = Math.sin(Math.PI * nx);",
-      "      let scaleY = 1 + Math.cos(t * 2.2 - nx * 5.5) * 0.012 * edge;",
-      "      let shiftY = Math.sin(t * 1.9 - nx * 5.0) * 2.0 * edge;",
-      "      for (let k = 0; k < activeDeforms.length; k++) {",
-      "        const d = activeDeforms[k];",
-      "        const wx = Math.exp(-Math.pow((nx - d.cx) / (d.r * 0.95), 2)) * edge * d.w;",
-      "        let amp = 0;",
-      "        if (d.change === 'contract' || d.change === 'close') {",
-      "          amp = -0.036 * (0.5 - 0.5 * Math.cos(t * 3.6)) * wx;",
-      "        } else if (d.change === 'expand' || d.change === 'open') {",
-      "          amp = 0.038 * (0.5 - 0.5 * Math.cos(t * 3.2)) * wx;",
-      "        } else {",
-      "          amp = -0.045 * Math.pow(0.5 + 0.5 * Math.sin(t * 4.6), 4) * wx;",
-      "        }",
-      "        scaleY += amp;",
-      "        shiftY += (0.5 - d.cy) * amp * B * 0.5;",
-      "      }",
-      "      scaleY = Math.max(0.92, Math.min(1.08, scaleY));",
-      "      const dh = S * scaleY;",
-      "      ctx.drawImage(tmpBuf, j * sw, 0, sw + 1, B, j * dstW, (S - dh) / 2 + shiftY * (S / B), dstW + 1.5, dh);",
-      "    }",
-      "  }",
-      "  function drawRbc(x, y, ang, alpha, roll) {",
-      "    ctx.save(); ctx.translate(x, y); ctx.rotate(ang + Math.sin(roll) * 0.25);",
-      "    ctx.scale(1, 0.72 + 0.28 * Math.abs(Math.cos(roll))); ctx.globalAlpha = alpha;",
-      "    ctx.shadowColor = '#f43f5e'; ctx.shadowBlur = 10;",
-      "    const g = ctx.createRadialGradient(-3, -2, 1, 0, 0, 11);",
-      "    g.addColorStop(0, '#fda4af'); g.addColorStop(0.5, '#e11d48'); g.addColorStop(1, '#881337');",
-      "    ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(0, 0, 10.5, 6.8, 0, 0, Math.PI * 2); ctx.fill();",
-      "    ctx.fillStyle = 'rgba(120,16,45,0.75)'; ctx.beginPath(); ctx.ellipse(0, 0, 4.6, 2.7, 0, 0, Math.PI * 2); ctx.fill();",
-      "    ctx.restore();",
-      "  }",
-      "  function drawGasMolecule(x, y, ang, color, alpha) {",
-      "    ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.globalAlpha = alpha;",
-      "    ctx.shadowColor = color; ctx.shadowBlur = 12; ctx.fillStyle = color;",
-      "    ctx.fillRect(-3.6, -1.1, 7.2, 2.2);",
-      "    ctx.beginPath(); ctx.arc(-4.2, 0, 3.6, 0, Math.PI * 2); ctx.arc(4.2, 0, 3.6, 0, Math.PI * 2); ctx.fill();",
-      "    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(-5, -1, 1.3, 0, Math.PI * 2); ctx.arc(3.4, -1, 1.3, 0, Math.PI * 2); ctx.fill();",
-      "    ctx.restore();",
-      "  }",
-      "  function drawBioDroplet(x, y, ang, color, name, alpha, roll) {",
-      "    if (/적혈구|혈구|red blood|rbc/i.test(name)) return drawRbc(x, y, ang, alpha, roll);",
-      "    if (/산소|이산화|o2|co2|oxygen|carbon/i.test(name)) return drawGasMolecule(x, y, ang + roll * 0.4, color, alpha);",
-      "    ctx.save(); ctx.globalAlpha = alpha;",
-      "    ctx.shadowColor = color; ctx.shadowBlur = 14;",
-      "    const g = ctx.createRadialGradient(x - 2, y - 2, 0.8, x, y, 6.2);",
-      "    g.addColorStop(0, '#ffffff'); g.addColorStop(0.38, color); g.addColorStop(1, color + '55');",
-      "    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, 6.0, 0, Math.PI * 2); ctx.fill();",
-      "    ctx.restore();",
-      "  }",
-      "  function drawFlow(flow, t, emphasis) {",
-      "    const sp = flow.spline;",
-      "    const mats = flow.materials.length ? flow.materials : [DATA.materials[0]?.name || ''];",
-      "    const primaryColor = matColor.get(mats[0]) || '#5ef2c0';",
-      "    ctx.save();",
-      "    // 은은한 관내 흐름 미스트 (배경 장기를 가리지 않음)",
-      "    ctx.beginPath();",
-      "    sp.samples.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y));",
-      "    ctx.strokeStyle = primaryColor;",
-      "    ctx.globalAlpha = emphasis * 0.11;",
-      "    ctx.lineWidth = 24; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke();",
-      "    // 유선형 방향 화살표",
-      "    const chevCount = Math.max(2, Math.round(sp.total / 145));",
-      "    for (let c = 0; c < chevCount; c++) {",
-      "      const u = ((t * 0.25) + c / chevCount) % 1;",
-      "      const pt = sp.at(u);",
-      "      const fade = Math.sin(u * Math.PI);",
-      "      ctx.save(); ctx.translate(pt.x, pt.y); ctx.rotate(pt.ang);",
-      "      ctx.globalAlpha = emphasis * fade * 0.58;",
-      "      ctx.strokeStyle = '#ffffff'; ctx.shadowColor = primaryColor; ctx.shadowBlur = 10;",
-      "      ctx.lineWidth = 2.4; ctx.lineCap = 'round'; ctx.lineJoin = 'round';",
-      "      ctx.beginPath(); ctx.moveTo(-6, -5.5); ctx.lineTo(3, 0); ctx.lineTo(-6, 5.5); ctx.stroke();",
-      "      ctx.restore();",
-      "    }",
-      "    // 60fps 입체 생물학 입자 스트림",
-      "    const count = Math.max(10, Math.min(24, Math.round(sp.total / 26)));",
-      "    for (let i = 0; i < count; i++) {",
-      "      const mName = mats[i % mats.length] || '';",
-      "      const col = matColor.get(mName) || primaryColor;",
-      "      const lane = ((i % 5) - 2) * 5.2;",
-      "      const u = ((t * 0.34) + i / count) % 1;",
-      "      const fade = Math.min(1, u * 8, (1 - u) * 8) * emphasis;",
-      "      const pt = sp.at(u);",
-      "      const nx = -Math.sin(pt.ang), ny = Math.cos(pt.ang);",
-      "      const wob = Math.sin(t * 4.5 + i * 1.9) * 3.0;",
-      "      // 부드러운 잔상 꼬리",
-      "      for (let tr = 3; tr >= 1; tr--) {",
-      "        const tp = sp.at(Math.max(0, u - tr * 0.018));",
-      "        const tnx = -Math.sin(tp.ang), tny = Math.cos(tp.ang);",
-      "        ctx.save(); ctx.globalAlpha = fade * (0.22 / tr); ctx.fillStyle = col;",
-      "        ctx.beginPath(); ctx.arc(tp.x + tnx * (lane + wob), tp.y + tny * (lane + wob), 4.4 - tr * 0.8, 0, Math.PI * 2); ctx.fill(); ctx.restore();",
-      "      }",
-      "      drawBioDroplet(pt.x + nx * (lane + wob), pt.y + ny * (lane + wob), pt.ang, col, mName, fade, t * 2.6 + i);",
-      "    }",
-      "    ctx.restore();",
-      "  }",
-      "  function drawTransformGlow(tr, t, emphasis) {",
-      "    const cx = (tr.st.x / 100) * S, cy = (tr.st.y / 100) * S;",
-      "    const cIn = matColor.get(tr.input) || '#ffd15c';",
-      "    const cOut = matColor.get(tr.output) || '#5ef2c0';",
-      "    const phase = (t * 0.9) % 1;",
-      "    ctx.save(); ctx.translate(cx, cy);",
-      "    const g = ctx.createRadialGradient(0, 0, 2, 0, 0, 32 + phase * 22);",
-      "    g.addColorStop(0, cOut + '88'); g.addColorStop(0.55, cIn + '33'); g.addColorStop(1, '#00000000');",
-      "    ctx.globalAlpha = emphasis * Math.sin(phase * Math.PI) * 0.75;",
-      "    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 32 + phase * 22, 0, Math.PI * 2); ctx.fill();",
-      "    for (let k = 0; k < 5; k++) {",
-      "      const a = (k / 5) * Math.PI * 2 + t * 1.1;",
-      "      const dist = 8 + phase * 28;",
-      "      drawBioDroplet(Math.cos(a) * dist, Math.sin(a) * dist, a, phase < 0.45 ? cIn : cOut, tr.output || '', emphasis * Math.sin(phase * Math.PI), t + k);",
-      "    }",
-      "    ctx.restore();",
-      "  }",
-      "  function drawLabels(activeStepIdx) {",
-      "    if (!showLabels) return;",
-      "    const activeNames = activeStepIdx >= 0 ? new Set((DATA.sequence[activeStepIdx]?.structures) || []) : null;",
-      "    ctx.save();",
-      "    ctx.font = '700 15.5px Pretendard, Malgun Gothic, sans-serif';",
-      "    ctx.textBaseline = 'middle';",
-      "    (DATA.structures || []).forEach(st => {",
-      "      const x = (st.x / 100) * S, y = (st.y / 100) * S;",
-      "      const isHot = !activeNames || activeNames.has(st.name);",
-      "      const tw = ctx.measureText(st.name).width;",
-      "      const pw = tw + 20, ph = 28;",
-      "      const dx = x - S / 2, dy = y - S / 2;",
-      "      const len = Math.hypot(dx, dy) || 1;",
-      "      const lx = x + (dx / len) * 34;",
-      "      const ly = y + (dy / len) * 34;",
-      "      const bx = Math.max(12, Math.min(S - pw - 12, lx - pw / 2));",
-      "      const by = Math.max(12, Math.min(S - 66, ly - ph / 2));",
-      "      ctx.globalAlpha = isHot ? 0.92 : 0.36;",
-      "      ctx.strokeStyle = isHot ? 'rgba(94,242,192,0.85)' : 'rgba(148,163,184,0.45)'; ctx.lineWidth = 1.4;",
-      "      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(bx + pw / 2, by + ph / 2); ctx.stroke();",
-      "      ctx.fillStyle = isHot ? '#5ef2c0' : '#94a3b8'; ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill();",
-      "      ctx.fillStyle = 'rgba(7,17,30,0.84)';",
-      "      roundBox(ctx, bx, by, pw, ph, 9); ctx.fill(); ctx.stroke();",
-      "      ctx.fillStyle = '#f8fafc'; ctx.textAlign = 'center'; ctx.fillText(st.name, bx + pw / 2, by + ph / 2 + 0.5);",
-      "    });",
-      "    ctx.restore();",
-      "  }",
-      "  let lastAutoIdx = -1;",
-      "  function render(now) {",
-      "    const dt = Math.min(0.05, (now - lastTs) / 1000);",
-      "    lastTs = now;",
-      "    if (playing) simTime += dt * speed;",
-      "    let activeIdx = -1;",
-      "    if (mode === 'auto' && DATA.sequence.length) {",
-      "      activeIdx = Math.floor((simTime / 4.2) % DATA.sequence.length);",
-      "      if (activeIdx !== lastAutoIdx) { lastAutoIdx = activeIdx; updateButtons(); }",
-      "    } else if (mode === 'step') { activeIdx = focusStep; }",
-      "    ctx.clearRect(0, 0, S, S);",
-      "    ctx.fillStyle = '#081321'; ctx.fillRect(0, 0, S, S);",
-      "    drawLivingOrgan(simTime, activeIdx);",
-      "    compiledSteps.forEach(st => {",
-      "      const emp = mode === 'all' ? 1 : (st.idx === activeIdx ? 1 : 0.14);",
-      "      st.flows.forEach(f => drawFlow(f, simTime, emp));",
-      "      st.transforms.forEach(tr => drawTransformGlow(tr, simTime, emp));",
-      "    });",
-      "    drawLabels(activeIdx);",
-      "    requestAnimationFrame(render);",
-      "  }",
-      "  requestAnimationFrame(render);",
-      "})();",
-      "</scr" + "ipt>",
-      "</body>",
-      "</html>"
-    ].join("\n");
+  function getSelectedStudyLevel() {
+    const sel = document.getElementById("studyLevel");
+    return sel && sel.value === "middle" ? "middle" : "high";
   }
 
-  function captureApiPayload(url, data) {
-    if (!data || typeof data !== "object") return;
-    if (url.includes("/api/simulate") && data.plan && Array.isArray(data.plan.structures) && Array.isArray(data.plan.sequence)) {
-      latestSimPlan = data.plan;
-      latestSimResult = null;
-    } else if (url.includes("/api/illustrated-simulations/") && data.status === "complete" && data.result && data.result.image) {
-      latestSimResult = data.result;
+  async function runAstraSimulation(topic, context) {
+    const cleanTopic = String(topic || "").trim();
+    const isEn = window.currentLang === "en";
+    const inputEl = document.getElementById("customSimInput");
+    const statusEl = document.getElementById("aiSimStatusText");
+    const frameEl = document.getElementById("aiSimFrame");
+    const emptyEl = document.getElementById("aiSimEmpty");
+    const spinnerEl = document.getElementById("aiSimSpinner");
+    const titleEl = document.getElementById("aiSimEmptyTitle");
+    const elapsedEl = document.getElementById("aiSimElapsed");
+    const descEl = document.getElementById("aiSimEmptyDesc");
+    const createBtn = document.getElementById("mechanismBtn");
+    const regenBtn = document.getElementById("regenSimBtn");
+    const saveBtn = document.getElementById("saveSimBtn");
+
+    if (!cleanTopic) {
+      if (statusEl) {
+        statusEl.textContent = isEn
+          ? "Please enter a physiological topic to simulate."
+          : "시뮬레이션할 기관과 작용 주제를 입력해 주세요.";
+      }
+      if (inputEl) inputEl.focus();
+      return;
+    }
+
+    if (astraBusy) return;
+    astraBusy = true;
+    astraLastTopic = cleanTopic;
+    astraLastContext = String(context || "");
+
+    openAiSimTab();
+    if (inputEl) inputEl.value = cleanTopic;
+    if (createBtn) createBtn.disabled = true;
+    if (regenBtn) regenBtn.disabled = true;
+    if (saveBtn) saveBtn.disabled = true;
+
+    if (frameEl) {
+      frameEl.classList.remove("ready");
+      frameEl.removeAttribute("srcdoc");
+    }
+    if (emptyEl) emptyEl.style.display = "flex";
+    if (spinnerEl) spinnerEl.style.display = "block";
+    if (statusEl) {
+      statusEl.textContent = isEn
+        ? "GPT-6.3 Astra is coding your 60fps interactive mechanism..."
+        : "GPT-6.3 Astra가 60fps 인터랙티브 메커니즘을 제작하고 있습니다...";
+    }
+    if (titleEl) {
+      titleEl.textContent = isEn
+        ? "Building 60fps 3D Mechanism Simulation..."
+        : "60fps 메커니즘 시뮬레이션을 만드는 중입니다...";
+    }
+    if (descEl) {
+      descEl.textContent = (isEn ? "Topic · " : "주제 · ") + cleanTopic;
+    }
+
+    const startedAt = Date.now();
+    if (elapsedEl) {
+      elapsedEl.hidden = false;
+      elapsedEl.textContent = isEn ? "Elapsed 0s" : "경과 시간 0초";
+    }
+    if (astraElapsedTimer) clearInterval(astraElapsedTimer);
+    astraElapsedTimer = setInterval(() => {
+      const sec = Math.floor((Date.now() - startedAt) / 1000);
+      if (elapsedEl) {
+        elapsedEl.textContent = window.currentLang === "en"
+          ? `Elapsed ${sec}s`
+          : `경과 시간 ${sec}초`;
+      }
+    }, 1000);
+
+    try {
+      const res = await originalFetch("/api/astra-simulate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          topic: cleanTopic,
+          studyLevel: getSelectedStudyLevel(),
+          language: window.currentLang || "ko",
+          context: astraLastContext
+        })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.html) {
+        throw new Error(
+          data.error ||
+            (isEn
+              ? "Failed to generate simulation. Please try again."
+              : "시뮬레이션을 만들지 못했습니다. 다시 시도해 주세요.")
+        );
+      }
+
+      astraLastHtml = data.html;
+      if (frameEl) {
+        frameEl.srcdoc = data.html;
+        frameEl.classList.add("ready");
+      }
+      if (emptyEl) emptyEl.style.display = "none";
+      if (spinnerEl) spinnerEl.style.display = "none";
+      if (elapsedEl) elapsedEl.hidden = true;
+      if (statusEl) {
+        statusEl.textContent = `${data.model || "gpt-6.3-astra"} · 60fps · ${cleanTopic}`;
+      }
+      if (saveBtn) saveBtn.disabled = false;
+      if (regenBtn) regenBtn.disabled = false;
+    } catch (err) {
+      const msg = err && err.message ? err.message : (isEn ? "Generation failed." : "생성에 실패했습니다.");
+      if (spinnerEl) spinnerEl.style.display = "none";
+      if (elapsedEl) elapsedEl.hidden = true;
+      if (emptyEl) emptyEl.style.display = "flex";
+      if (titleEl) {
+        titleEl.textContent = isEn
+          ? "Could not create simulation. Please try again."
+          : "시뮬레이션을 만들지 못했습니다. 다시 시도해 주세요.";
+      }
+      if (descEl) descEl.textContent = msg;
+      if (statusEl) statusEl.textContent = msg;
+      if (regenBtn) regenBtn.disabled = false;
+    } finally {
+      if (astraElapsedTimer) {
+        clearInterval(astraElapsedTimer);
+        astraElapsedTimer = null;
+      }
+      astraBusy = false;
+      if (createBtn) createBtn.disabled = false;
     }
   }
 
-  // 1. /api/chat, /api/simulate 언어 연동 + 타이밍 충돌 없는 동기식 결과 캡처
+  function downloadAstraHtml() {
+    if (!astraLastHtml) return;
+    const blob = new Blob([astraLastHtml], { type: "text/html;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    const safeName = (astraLastTopic || "organ-simulation")
+      .replace(/[\\/:*?"<>|]/g, " ")
+      .trim()
+      .slice(0, 48);
+    a.href = url;
+    a.download = `${safeName || "organ-simulation"}.html`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function installAstraInterceptors() {
+    document.addEventListener("click", (e) => {
+      const target = e.target && e.target.closest
+        ? e.target.closest("#mechanismBtn, #regenSimBtn, #saveSimBtn, #aiSimOrganBtn, .sim-trigger-btn")
+        : null;
+      if (!target) return;
+
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      e.stopPropagation();
+
+      if (target.id === "mechanismBtn") {
+        const inputEl = document.getElementById("customSimInput");
+        runAstraSimulation(inputEl ? inputEl.value : "", "");
+      } else if (target.id === "regenSimBtn") {
+        const inputEl = document.getElementById("customSimInput");
+        runAstraSimulation(astraLastTopic || (inputEl ? inputEl.value : ""), astraLastContext);
+      } else if (target.id === "saveSimBtn") {
+        downloadAstraHtml();
+      } else if (target.id === "aiSimOrganBtn") {
+        const h3 = document.querySelector("#organCard h3");
+        const organName = h3 ? h3.textContent.trim() : "";
+        const topic = window.currentLang === "en"
+          ? `Physiological mechanism and substance transport in ${organName || "this organ"}`
+          : `${organName || "해당 기관"}에서 일어나는 대표적인 생리 작용과 물질 이동`;
+        runAstraSimulation(topic, "");
+      } else if (target.classList.contains("sim-trigger-btn")) {
+        const rawTopic =
+          target.dataset.topic ||
+          target.getAttribute("data-sim-topic") ||
+          target.textContent.replace(/^🔬\s*(?:시뮬레이션으로 보기|View as Simulation):\s*/i, "").trim();
+        const msgBox = target.closest(".message");
+        const ctxEl = msgBox ? msgBox.querySelector(".msg-md") : null;
+        const ctxText = ctxEl ? ctxEl.innerText.trim().slice(0, 1800) : "";
+        runAstraSimulation(rawTopic, ctxText);
+      }
+    }, true);
+
+    document.addEventListener("keydown", (e) => {
+      if (e.target && e.target.id === "customSimInput" && e.key === "Enter") {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        runAstraSimulation(e.target.value, "");
+      }
+    }, true);
+  }
+
+  // =========================================================================
+  // 2. /api/chat 언어 자동 포함
+  // =========================================================================
   const originalFetch = window.fetch;
   window.fetch = function (input, init) {
     const url = typeof input === "string" ? input : (input && input.url) || "";
@@ -1058,67 +745,12 @@
         init = Object.assign({}, init, { body: JSON.stringify(payload) });
       } catch (_) {}
     }
-    return originalFetch.call(this, input, init).then((res) => {
-      if (!res || !res.ok) return res;
-      if (url.includes("/api/simulate") || url.includes("/api/illustrated-simulations/")) {
-        const origJson = res.json.bind(res);
-        res.json = function () {
-          return origJson().then((data) => {
-            captureApiPayload(url, data);
-            return data;
-          });
-        };
-        const origText = res.text.bind(res);
-        res.text = function () {
-          return origText().then((txt) => {
-            try { captureApiPayload(url, JSON.parse(txt)); } catch (_) {}
-            return txt;
-          });
-        };
-      }
-      return res;
-    });
+    return originalFetch.call(this, input, init);
   };
 
-  // 2. AI 시뮬레이션 iframe(srcdoc)을 60fps 3D 엔진으로 즉시 업그레이드
-  function translateIframeHtml(html, iframeEl) {
-    if (typeof html !== "string") return html;
-    if (
-      (!iframeEl || iframeEl.id === "aiSimFrame") &&
-      latestSimPlan &&
-      latestSimResult &&
-      latestSimResult.image &&
-      (html.includes("data:image/png") || html.includes("data:image\\/png"))
-    ) {
-      return buildSmoothSimHtml(latestSimPlan, latestSimResult, window.currentLang || "ko");
-    }
-    if (window.currentLang !== "en") return html;
-    let out = html;
-    for (const [ko, en] of IFRAME_UI_REPLACEMENTS) {
-      out = out.split(ko).join(en);
-    }
-    out = out.replace(/>(\s*\d+(?:\.\d+)?)배(\s*)</g, ">$1x$2<");
-    out = out.replace(/재생 속도/g, "Playback Speed");
-    return out;
-  }
-
-  const srcdocDesc = Object.getOwnPropertyDescriptor(HTMLIFrameElement.prototype, "srcdoc");
-  if (srcdocDesc && srcdocDesc.set) {
-    Object.defineProperty(HTMLIFrameElement.prototype, "srcdoc", {
-      configurable: true,
-      get: function () { return srcdocDesc.get.call(this); },
-      set: function (val) { return srcdocDesc.set.call(this, translateIframeHtml(val, this)); }
-    });
-  }
-  const origSetAttr = Element.prototype.setAttribute;
-  Element.prototype.setAttribute = function (name, value) {
-    if (this.tagName === "IFRAME" && String(name).toLowerCase() === "srcdoc") {
-      value = translateIframeHtml(value, this);
-    }
-    return origSetAttr.call(this, name, value);
-  };
-
+  // =========================================================================
   // 3. 내장 Canvas 시뮬레이터 내부 한글 텍스트 실시간 번역
+  // =========================================================================
   const origFillText = CanvasRenderingContext2D.prototype.fillText;
   function drawWrappedEnglish(ctx, text, x, y, boxWidth) {
     const fsMatch = String(ctx.font || "").match(/(\d+(?:\.\d+)?)px/);
@@ -1348,32 +980,9 @@
     observer.observe(document.body, { childList: true, subtree: true, characterData: true });
   }
 
-  function bypassImageCodeDialog() {
-    const style = document.createElement("style");
-    style.textContent = "#imageCodeDialog, #imageCodeDialog::backdrop { opacity: 0 !important; background: transparent !important; pointer-events: none !important; }";
-    document.head.appendChild(style);
-
-    const dialog = document.getElementById("imageCodeDialog");
-    if (!dialog || dialog.dataset.bypassed) return;
-    dialog.dataset.bypassed = "1";
-    const origShowModal = dialog.showModal.bind(dialog);
-    dialog.showModal = function () {
-      origShowModal();
-      setTimeout(() => {
-        if (!dialog.open) return;
-        const field = document.getElementById("imageCode");
-        if (field) {
-          field.value = "open-access-mode";
-          field.dispatchEvent(new Event("input", { bubbles: true }));
-        }
-        const confirmBtn = dialog.querySelector('button[value="confirm"]');
-        if (confirmBtn) confirmBtn.click();
-        else dialog.close("confirm");
-      }, 0);
-    };
-  }
-
   function initLangButton() {
+    installAstraInterceptors();
+
     const meta = document.querySelector(".header-meta");
     if (!meta || document.getElementById("langToggleBtn")) return;
 
@@ -1389,7 +998,6 @@
 
     startObserver();
     applyLanguage(window.currentLang);
-    bypassImageCodeDialog();
   }
 
   if (document.readyState === "loading") {
