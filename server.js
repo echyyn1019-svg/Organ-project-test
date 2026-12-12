@@ -236,7 +236,7 @@ async function runHybridAstraJob(job, apiKey, astraModel, imageModel, params) {
     job.model = `1/2 ${astraModel}`;
     job.status = "thinking";
     const { systemPrompt, userPrompt } = buildBlueprintPrompts(topic, studyLevel, language, context);
-    const jsonDeadline = Math.min(deadline - 20_000, Date.now() + 36_000);
+    const jsonDeadline = Math.min(deadline - 15_000, Date.now() + 60_000);
     const rawBlueprint = await callAstraJson(apiKey, astraModel, systemPrompt, userPrompt, jsonDeadline, (chars) => {
       job.status = "coding";
       job.chars = chars;
