@@ -3,6 +3,10 @@
   "use strict";
 
   const EXACT_MAP = {
+    "양분 이동": "Nutrient Transport",
+ "산소": "Oxygen",
+ "이산화 탄소": "Carbon Dioxide",
+ "이산화탄소": "Carbon Dioxide",
     "이자에서 나온 소화액은 이자관을 통해 소장으로 이동합니다.": "Digestive juice released from the pancreas moves into the small intestine through the pancreatic duct.",
     "소장에서 흡수된 양분은 혈액을 통해 간으로 이동할 수 있고, 간에서 만들어진 요소는 혈액을 타고 콩팥으로 이동합니다.": "Nutrients absorbed in the small intestine can move to the liver via blood, and urea made in the liver travels to the kidneys via blood.",
     "음식물이 식도를 내려가는 것은 중력만으로 되는 것이 아니라 식도 벽의 움직임도 돕습니다.": "Food does not move down the esophagus by gravity alone; movements of the esophageal wall also help push it along.",
@@ -293,6 +297,7 @@
   };
 
   const CANVAS_PARAGRAPHS = [
+    { ko: "소장에서 흡수된 양분은 혈액을 따라 간으로 이동합니다.", en: "Nutrients absorbed in the small intestine move to the liver via the bloodstream." },
     { ko: "폐에 들어온 산소는 혈액을 타고 온몸의 세포로 이동합니다.", en: "Oxygen entering the lungs travels through blood to cells throughout the body." },
     { ko: "간에서 만들어진 노폐물은 혈액을 따라 콩팥으로 이동해 오줌으로 나갑니다.", en: "Wastes produced in the liver travel via blood to the kidneys and exit in urine." },
     { ko: "산소는 폐포에서 혈액으로, 이산화탄소는 혈액에서 폐포로 이동합니다.", en: "Oxygen moves from alveoli into blood, and carbon dioxide moves from blood into alveoli." },
