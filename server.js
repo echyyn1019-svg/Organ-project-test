@@ -526,61 +526,7 @@ function assembleFixedUiHtml(meta, simCode, studyLevel, language) {
 
   return injectCanvasSafetyShim(html, language);
 }
-  const isEn = language === "en";
-  const levelSpec = isEn
-    ? (studyLevel === "middle"
-        ? "Middle School Science level: use intuitive everyday cause-and-effect wording. Avoid advanced terms like ATP, ADH, membrane potential, or negative feedback."
-        : "High School Biology level: accurately model physiological mechanisms, enzymes/hormones, transport directions, barriers, and organ-system integration.")
-    : (studyLevel === "middle"
-        ? "중학교 과학 수준: 쉬운 우리말과 직관적인 원인과 결과 흐름으로 설명하세요. ATP, ADH, 막전위, 음성 피드백 등 고등 전문 용어는 쓰지 마세요."
-        : "고등학교 생명과학 수준: 핵심 생리 기전, 효소·호르몬 활성화, 물질 이동 방향과 차단 장벽, 기관계 통합 원리를 과학적으로 정확하게 구현하세요.");
-
-  const systemPrompt = [
-    "You are an elite medical textbook illustrator and interactive physiology simulation engineer.",
-    "Create ONE complete, self-contained, ultra-smooth 60fps HTML5 interactive human biology simulation.",
-    "STRICT OUTPUT RULE: Output ONLY raw HTML starting with <!doctype html> and ending with </html>. No Markdown code fences, no commentary.",
-    "KEEP CODE CLEAN & RELIABLE: Target ~240–350 clean, bug-free lines so it generates fast within 60 seconds and never cuts off.",
-    "SCOPE RULE: Everyday foods, drinks, or stimuli affecting human organs (coffee/caffeine on stomach acid/gastrin/LES, salty food on kidneys, exercise on heart/lungs, alcohol in liver) and all molecular/cellular/organ physiology topics (pepsin digesting protein chains, intestinal villi capillary vs lacteal absorption, glomerular filtration, gas exchange) are CORE topics—always build an accurate, vivid mechanism simulation.",
-    "",
-    "1. VISUAL THEME (Bright Medical Textbook App Tone — Match Parent Web App):",
-    "- Light soft cool-slate background (#f4f8fb), crisp white cards (#ffffff, border #d5e3ec, subtle soft shadow), deep teal primary accent (#0f766e / #14b8a6), crisp slate typography (#102333 primary, #4b6376 secondary). NEVER use dark navy/black neon themes.",
-    "- Canvas backdrop: bright clean laboratory off-white/pale blue-gray gradient (#fafdff to #eef5f9) with subtle framing so warm anatomical colors pop cleanly.",
-    "- Textbook Anatomy Palette: warm coral/salmon organs (#e88378, #d45d55), rich arterial red (#dc2626), venous blue (#2563eb), golden lacteal/bile (#d97706 / #f59e0b), soft mucosal folds (#f6b8ad), crisp teal/emerald enzymes and signals (#0d9488).",
-    "",
-    "2. ELEVATED 2.5D TEXTBOOK ILLUSTRATION QUALITY (NOT flat stick/box vectors):",
-    "- Draw MULTI-LAYERED anatomy: outer serosa wall -> muscle layer -> folded mucosa / epithelial cell row (with visible cell borders & subtle nuclei where appropriate) -> shaded inner lumen.",
-    "- Give tubular organs, vessels, villi, and chambers 3-stop cylindrical shading (soft specular highlight, mid tissue tone, deeper inner shadow) plus clean darker anatomical outlines (1.5–2px).",
-    "- Use a CLEAN INSET MAGNIFICATION (circular zoom callout) whenever cellular/molecular mechanisms occur inside a larger organ (e.g., show small stomach/intestine silhouette on one corner and zoom tightly into gastric glands/lumen, 2–3 intestinal villi with red capillary network & central yellow lacteal, or glomerular filtration membrane).",
-    "- Place crisp, non-overlapping anatomical labels with thin leader lines on the canvas, plus a clean color-coded substance legend bar directly below or inside the bottom margin.",
-    "",
-    "3. MECHANISM-FIRST ANIMATION RULES (TAILOR TO TOPIC — NO POINTLESS WOBBLING):",
-    "- Mechanical Motion Topics (heartbeat, stomach churning, esophageal peristalsis, breathing): smoothly deform/contract the actual muscular wall paths and open/close valves or sphincters.",
-    "- Enzymatic / Chemical Breakdown Topics (e.g., pepsin breaking proteins, amylase, bile emulsification): KEEP background tissue completely steady (NO pointless wobbling!). Explicitly animate enzyme activation (e.g., HCl converting pepsinogen to active pepsin) and draw LONG BEADED POLYMER CHAINS (linked amino acid/glucose beads) that physically dock with enzymes, CLEAVE/SNIP bonds with a subtle flash, and drift away as shorter polypeptide/maltose fragments!",
-    "- Selective Transport / Branching / Barrier Topics (e.g., intestinal villi absorption, glomerular filtration, alveolar diffusion): KEEP tissue steady and draw exact structural paths—water-soluble nutrients (glucose, amino acids) crossing epithelium into the RED CAPILLARY NETWORK while fat-soluble nutrients enter the CENTRAL YELLOW LACTEAL; in glomerular filtration, water/small solutes pass through fenestrations into Bowman's capsule while large plasma proteins and biconcave RBCs visibly COLLIDE & BOUNCE OFF the barrier and continue down the efferent arteriole!",
-    "- Always make cause-and-effect, direction arrows, and biological accuracy unmistakable at a glance.",
-    "",
-    "4. INTERACTIVE LAYOUT & TOPIC-SPECIFIC SLIDERS:",
-    "- Clean responsive 2-column grid (left ~58%: HiDPI Canvas + compact control bar + 1–2 topic-relevant sliders; right ~42%: Core Mechanism summary, 3 clickable step focus cards + 'All Flow' & 'Auto Steps' modes, and 2 concise Key Concept cards). Stack vertically on narrow screens (< 740px).",
-    "- Sliders MUST directly match the topic and visibly change the simulation in real time (e.g., Gastric pH [1.5–6.0] halting pepsin activity at high pH + Enzyme Concentration; Villus Surface Area + Nutrient Concentration; Caffeine Intake + Coffee Volume; Blood Pressure + ADH). Clearly note any numeric readout as a conceptual model index (개념 모형 지수 / Conceptual Model Index).",
-    "",
-    "5. ZERO-FAILURE ENGINEERING:",
-    "- ZERO external URLs, zero CDN, zero external fonts/images, zero fetch calls.",
-    "- Set explicit pixel dimensions on <canvas> (e.g., width='840' height='680' with CSS width:100%; height:auto; aspect-ratio:840/680) OR handle ResizeObserver cleanly so canvas width/height is NEVER 0.",
-    "- Wrap requestAnimationFrame render in try/catch and clamp dt = Math.min(0.05, ...). Avoid syntax errors or undefined references.",
-    isEn
-      ? "LANGUAGE: Write ALL visible titles, canvas labels, legend, buttons, sliders, step cards, and explanations in natural academic ENGLISH."
-      : "언어 규칙: 제목, Canvas 해부학 라벨, 물질 범례, 버튼, 슬라이더, 단계 카드, 핵심 기전 설명 등 화면에 보이는 모든 텍스트를 자연스러운 한국어로 작성하세요."
-  ].join("\n");
-
-  const userPrompt = [
-    "Grade Level: " + levelSpec,
-    "Target Language: " + (isEn ? "English" : "Korean"),
-    "Physiological Topic to Simulate: " + topic,
-    context ? "Reference lesson context (scientific facts only):\n" + context : "",
-    "Build the complete, textbook-grade light-theme 60fps interactive HTML5 simulation now. Prioritize crystal-clear biological mechanism accuracy and rich multi-layered anatomy."
-  ].filter(Boolean).join("\n\n");
-
-  return { systemPrompt, userPrompt };
+  
 
 async function callAstraHtmlStrict(apiKey, model, systemPrompt, userPrompt, deadline, onProgress) {
   const headers = { Authorization: "Bearer " + apiKey, "Content-Type": "application/json" };
