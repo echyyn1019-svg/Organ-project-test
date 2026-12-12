@@ -1224,15 +1224,15 @@ function serveIndex(response) {
         error: "index.html을 읽을 수 없습니다.",
       });
     }
-    const injected = content.replace(
-      "</body>",
-      '<script src="/lang-toggle.js"></script>\n</body>',
-    );
+    const idx = content.lastIndexOf("</body>");
+    const injected =
+      idx !== -1
+        ? content.slice(0, idx) + '<script src="/lang-toggle.js"></script>\n' + content.slice(idx)
+        : content + '\n<script src="/lang-toggle.js"></script>';
     response.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
     response.end(injected);
   });
 }
-
 function sendJson(response, status, body) {
   response.writeHead(status, {
     "Content-Type": "application/json; charset=utf-8",
