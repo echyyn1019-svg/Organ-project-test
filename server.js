@@ -581,7 +581,6 @@ function assembleFixedUiHtml(meta, simCode, studyLevel, language) {
   ].filter(Boolean).join("\n\n");
 
   return { systemPrompt, userPrompt };
-}
 
 async function callAstraHtmlStrict(apiKey, model, systemPrompt, userPrompt, deadline, onProgress) {
   const headers = { Authorization: "Bearer " + apiKey, "Content-Type": "application/json" };
