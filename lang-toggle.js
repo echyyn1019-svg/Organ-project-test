@@ -355,15 +355,15 @@
     const startedAt = Date.now();
     if (elapsedEl) {
       elapsedEl.hidden = false;
-      elapsedEl.textContent = isEn ? "Elapsed 0s / max 90s" : "경과 시간 0초 / 최대 90초";
+      elapsedEl.textContent = isEn ? "Elapsed 0s / max 150s" : "경과 시간 0초 / 최대 150초";
     }
     if (astraElapsedTimer) clearInterval(astraElapsedTimer);
     astraElapsedTimer = setInterval(() => {
       const sec = Math.floor((Date.now() - startedAt) / 1000);
       if (elapsedEl) {
         elapsedEl.textContent = window.currentLang === "en"
-          ? `Elapsed ${sec}s / max 90s`
-          : `경과 시간 ${sec}초 / 최대 90초`;
+          ? `Elapsed ${sec}s / max 150s`
+          : `경과 시간 ${sec}초 / 최대 150초`;
       }
     }, 1000);
 
@@ -386,7 +386,7 @@
       const jobId = startData.id;
       let finalData = null;
 
-      while (Date.now() - startedAt < 98_000) {
+      while (Date.now() - startedAt < 158_000) {
         await sleep(1200);
         const pollRes = await originalFetch(`/api/astra-simulate/${encodeURIComponent(jobId)}`);
         const pollData = await pollRes.json().catch(() => ({}));
@@ -411,7 +411,7 @@
       }
 
       if (!finalData || !finalData.html) {
-        throw new Error(isEn ? "Exceeded 90s limit. Please click Regenerate." : "90초 제한 시간을 초과했습니다. 다시 생성 버튼을 눌러 주세요.");
+        throw new Error(isEn ? "Exceeded 150s limit. Please click Regenerate." : "150초 제한 시간을 초과했습니다. 다시 생성 버튼을 눌러 주세요.");
       }
 
       astraLastHtml = finalData.html;
