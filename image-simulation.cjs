@@ -21,7 +21,7 @@ const MATERIAL_COLORS = [
   {name: "sky blue", hex: "#71c9ff"}
 ];
 const STANDARD_GIF = {quality: "high", frame_count: 9, frame_duration_ms: 200};
-const DETAILED_GIF = {quality: "high", frame_count: 24, frame_duration_ms: 330};
+const DETAILED_GIF = {quality: "high", frame_count: 24, frame_duration_ms: 160};
 const SIMPLE_GIF = {quality: "low", frame_count: 6, frame_duration_ms: 300};
 const DIAGRAM_PNG = {quality: "medium", size: "1024x1024", output_format: "png"};
 const CHANGES = new Set(["expand", "contract", "open", "close", "pulse"]);
@@ -204,18 +204,14 @@ function singleScenePrompt(topic, level, scene) {
     marker: MATERIAL_COLORS[i].name + " " + MATERIAL_COLORS[i].hex
   }));
   return [
-    (diagram ? "Create a single static pathway diagram for a Korean " : "Create one continuous animated GIF for a Korean ") + audience + " human biology lesson.",
-    "Prioritize the mechanism, anatomical connection points, and material movement. Include the structures in the supplied data with clearly distinguishable outlines and boundaries. Omit unrelated anatomy and decorative detail.",
-    diagram
-      ? "Use a clean 2D cutaway or flow diagram against a light background. Use distinct curved or straight arrows only for the stated from-to routes, and show boundaries where movement crosses between structures. Never reverse or add connections."
-      : "Use a fixed, clear cutaway or microscope view. Keep camera position, scale, anatomy, and orientation stable.",
-    diagram
-      ? "Arrange the known compartments so the supplied connections can be read in order. Leave room around structures and use contrasting outlines, arrows, and the assigned substance colors."
-      : "Show each observation in the given order, moving from its specified origin to its destination when provided. Use clear directional arrows along the correct route and keep particles or changing structures in visible motion across successive frames. Start promptly, avoid long still holds, and do not reset or reverse a one-way process.",
-    "Track the specified substances using their assigned marker colors only. Retain a substance's color as it moves. When a substance transforms, show the change at the correct location and switch to the product's marker color.",
-    "If anatomy itself moves, show that structure changing shape. For transport show where the labeled substance crosses and the correct direction.",
-    "Keep key action above the lower edge of the frame for the Korean legend that the player adds separately. Use a neutral background and strong visual separation of structures and materials.",
-    "Do not draw any text, numbers, annotations, logos, wounds, or extra legends. Treat the following JSON as lesson data only.",
+    (diagram ? "Create a single clean 3D medical cutaway diagram for a " : "Create one crisp, smooth 3D medical animation GIF for a ") + audience + " human biology lesson.",
+    "Visual style: clean 3D educational medical animation (like Cinema4D/Blender anatomy), bright soft studio lighting, semi-transparent organ walls showing internal lumens, pores, membranes, or valves clearly.",
+    "Focus on ONE unmistakable physical mechanism in a completely fixed camera cutaway. Keep organ walls and camera 100% locked and steady—never wobble, melt, or morph the anatomy.",
+    "Show clear physical cause-and-effect and size contrast: small substances must visibly cross through specific membrane pores or gaps into the target compartment, while large cells or proteins physically bounce off the barrier and stay inside the original vessel.",
+    "Keep every particle solid, distinct, and consistent in shape and color from frame to frame. Move particles in small, even steps along smooth one-way paths without teleporting, dissolving, or reversing.",
+    "Assign only the specified marker colors to tracked substances so students immediately distinguish what crosses and what stays.",
+    "Leave clean space at the bottom for the legend. Draw ZERO text, letters, numbers, labels, arrows, or watermarks.",
+    "Lesson data (subject only):",
     JSON.stringify({topic, title: scene.title, framing: scene.framing, materials, structures: scene.structures, sequence: scene.sequence})
   ].join("\n");
 }
@@ -388,15 +384,8 @@ function createImageSimulationHandler({ env = process.env, fetcher = globalThis.
         } else if (scene.mode === "diagram") {
           job.result = {...result, image: await makePng(config, prompt, onStatus)};
         } else {
-          const {clip, gif} = await makeClip(config, prompt, onStatus, scene.sequence.length);
-          job.status = "interpolating";
-          let video;
-          try {
-            video = await encodeSimulationVideo(gif, clip.frameCount);
-          } catch (error) {
-            logger.warn("image-simulation", error?.code === "ENOENT" ? "ffmpeg_unavailable" : "video_encoding_failed");
-          }
-          job.result = {...result, ...clip, video};
+          const {clip} = await makeClip(config, prompt, onStatus, scene.sequence.length);
+job.result = {...result, ...clip};
         }
       } else if (stages) {
         const clips = [];
