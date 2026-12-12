@@ -19,8 +19,8 @@ const MAX_ATTACHMENTS = 10;
 const MAX_ATTACHMENT_CHARS = 18 * 1024 * 1024;
 const CHAT_TIMEOUT_MS = 180_000;
 const SIM_TIMEOUT_MS = 55_000;
-const ASTRA_TOTAL_TIMEOUT_MS = 90_000;
-const ASTRA_MAX_TOKENS = 11_000;
+const ASTRA_TOTAL_TIMEOUT_MS = 150_000;
+const ASTRA_MAX_TOKENS = 8_500;
 const ASTRA_JOB_RETENTION_MS = 15 * 60_000;
 const ASTRA_JOB_LIMIT = 12;
 
@@ -236,21 +236,21 @@ async function runAstraMechanismJob(job, apiKey, model, params) {
     );
 
     const cleaned = stripThinkingBlocks(rawOutput);
-    const extracted = extractHtmlCode(cleaned);
+    const parsed = parseSplitAstraOutput(cleaned, topic, language);
 
-    if (!extracted || extracted.length < 500 || extracted.length > 850_000 || !/<(?:canvas|svg)\b/i.test(extracted)) {
+    if (!parsed) {
       const reason = !cleaned
         ? (finishReason === "length" ? "토큰 한도 도달로 응답 비어 있음" : "응답 비어 있음")
         : finishReason === "length"
           ? "코드 출력이 중간에 잘림"
-          : "시각화 요소(Canvas/SVG) 누락";
-      console.warn("[Astra Sim 실패]", JSON.stringify({ model, finishReason, rawLen: cleaned.length, preview: cleaned.slice(0, 220) }));
+          : "메커니즘 코드 형식 파싱 실패";
+      console.warn("[Astra Split Sim 실패]", JSON.stringify({ model, finishReason, rawLen: cleaned.length, preview: cleaned.slice(0, 220) }));
       throw new Error(language === "en"
         ? `Incomplete simulation generated (${reason}). Please click Regenerate.`
         : `완성된 시뮬레이션을 생성하지 못했습니다 (${reason}). 다시 생성 버튼을 눌러 주세요.`);
     }
 
-    job.html = injectCanvasSafetyShim(extracted, language);
+    job.html = assembleFixedUiHtml(parsed.meta, parsed.code, studyLevel, language);
     job.model = model;
     job.status = "complete";
   } catch (err) {
@@ -263,6 +263,269 @@ async function runAstraMechanismJob(job, apiKey, model, params) {
 }
 
 function buildMechanismSimPrompts(topic, studyLevel, language, context) {
+  const isEn = language === "en";
+  const levelSpec = isEn
+    ? (studyLevel === "middle"
+        ? "Middle School Science: intuitive everyday cause-and-effect; avoid ATP, ADH, membrane potential, or negative feedback."
+        : "High School Biology: accurate physiological mechanisms, enzymes/hormones, transport directions, barriers, and organ integration.")
+    : (studyLevel === "middle"
+        ? "중학교 과학 수준: 쉬운 우리말과 직관적 인과관계 사용. ATP, ADH, 막전위, 음성 피드백 등 고등 용어 금지."
+        : "고등학교 생명과학 수준: 핵심 생리 기전, 효소·호르몬 활성화, 물질 이동 방향과 차단 장벽을 과학적으로 정확히 구현.");
+
+  const systemPrompt = [
+    "You are an elite medical textbook illustrator and 60fps HTML5 Canvas physiology simulation programmer.",
+    "The host app ALREADY provides the full bright-theme HTML/CSS layout, play/pause/speed buttons, step cards, and sliders.",
+    "DO NOT write HTML or CSS. Output ONLY TWO delimited blocks in this exact format:",
+    "===META_JSON===",
+    '{"title":"","subtitle":"","explanation":"","legend":[{"label":"","color":"#dc2626"}],"sliders":[{"id":"s1","label":"","min":0,"max":100,"default":50,"unit":"%","metricLabel":"","metricUnit":"%"}],"steps":[{"title":"","desc":""}],"concepts":[{"name":"","meaning":""}]}',
+    "===END_META_JSON===",
+    "===SIM_CODE===",
+    "window.__SIM__ = {",
+    "  init(W, H) { /* initialize particles, chains, organs */ },",
+    "  draw(ctx, W, H, t, dt, state) { /* draw 60fps textbook 2.5D anatomy + mechanism */ }",
+    "};",
+    "===END_SIM_CODE===",
+    "",
+    "RULES FOR ===META_JSON===:",
+    "- 1 to 2 topic-specific sliders (e.g., Gastric pH 1.5–6.0 & Pepsin Level; Caffeine mg & Coffee mL; Blood Pressure & ADH). Use short alphanumeric ids like 'pH', 'enz', 'caf'.",
+    "- 3 clear chronological steps in `steps`, 2 to 4 items in `legend`, 2 concise items in `concepts`.",
+    "",
+    "RULES FOR ===SIM_CODE=== (Pure Vanilla JS, 120–210 clean lines, NO HTML/Markdown fences):",
+    "- Canvas size is W=840, H=640. `state` provides: `state.mode` ('all'|'auto'|'step'), `state.activeStep` (-1 or 0..2), `state.sliders[id]` (live number), `state.setMetric(id, text)` (updates slider readout card).",
+    "- BRIGHT TEXTBOOK PALETTE: Paint canvas background with soft off-white/pale-blue gradient (#fafdff to #eef5f9). Use warm coral/salmon organs (#e88378, #d45d55), arterial red (#dc2626), venous blue (#2563eb), golden lacteal/bile (#d97706), teal enzymes (#0d9488), dark slate labels (#102333).",
+    "- ELEVATED 2.5D ANATOMY: Draw multi-layered tissues (outer wall -> muscle -> folded mucosa/epithelial cell row -> shaded inner lumen) with 3-stop cylindrical gradients, soft highlights, and clean 1.5px outlines. Use a circular magnified inset whenever showing cellular/molecular action inside an organ.",
+    "- MECHANISM-FIRST PHYSICS (NO pointless wobbling!):",
+    "  * Mechanical motion (heart, stomach churning, peristalsis, breathing): deform muscular walls and open/close valves/sphincters.",
+    "  * Enzymatic/chemical breakdown (pepsin digesting proteins, amylase, bile): keep background tissue STEADY; show HCl activating pepsinogen -> active pepsin, and LONG BEADED POLYMER CHAINS physically docking with enzymes, cleaving bonds with a flash, and drifting away as shorter fragments! High pH slider should visibly slow/halt pepsin.",
+    "  * Selective transport/barriers (villi absorption, glomerular filtration, alveoli): keep tissue STEADY; route water-soluble nutrients into RED capillaries and fat-soluble nutrients into CENTRAL YELLOW lacteal; in glomerular filtration, large proteins & biconcave RBCs visibly bounce off the barrier.",
+    "- Draw crisp non-overlapping anatomical labels with thin leader lines directly on the canvas.",
+    isEn
+      ? "LANGUAGE: Write ALL text in META_JSON and canvas labels in natural academic ENGLISH."
+      : "언어: META_JSON의 모든 항목과 캔버스 내부 해부학 라벨을 자연스러운 한국어로 작성하세요."
+  ].join("\n");
+
+  const userPrompt = [
+    "Grade Level: " + levelSpec,
+    "Language: " + (isEn ? "English" : "Korean"),
+    "Topic: " + topic,
+    context ? "Reference context (facts only):\n" + context : "",
+    "Generate ===META_JSON=== and ===SIM_CODE=== now."
+  ].filter(Boolean).join("\n\n");
+
+  return { systemPrompt, userPrompt };
+}
+
+function parseSplitAstraOutput(text, topic, language) {
+  const isEn = language === "en";
+  const metaMatch = text.match(/===META_JSON===\s*([\s\S]*?)\s*===END_META_JSON===/i);
+  const codeMatch = text.match(/===SIM_CODE===\s*([\s\S]*?)\s*===END_SIM_CODE===/i);
+  if (!metaMatch || !codeMatch) return null;
+
+  let rawMetaStr = metaMatch[1].trim().replace(/^```(?:json)?\s*([\s\S]*?)\s*```$/i, "$1");
+  let meta = null;
+  try {
+    meta = JSON.parse(rawMetaStr);
+  } catch {
+    try { meta = JSON.parse(rawMetaStr.replace(/,\s*([}\]])/g, "$1")); } catch {}
+  }
+  if (!meta || typeof meta !== "object") return null;
+
+  const code = codeMatch[1]
+    .trim()
+    .replace(/^```(?:javascript|js)?\s*([\s\S]*?)\s*```$/i, "$1")
+    .trim();
+  if (!code || code.length < 150 || !/draw\s*\(/i.test(code)) return null;
+
+  const safeMeta = {
+    title: simulationField(meta.title, 72) || topic.slice(0, 60),
+    subtitle: simulationField(meta.subtitle, 60) || (isEn ? "Human Physiology · Mechanism" : "인체 생리학 · 메커니즘"),
+    explanation: simulationField(meta.explanation, 260) || topic,
+    legend: Array.isArray(meta.legend) ? meta.legend.slice(0, 6).map((l) => ({
+      label: simulationField(l?.label, 28),
+      color: typeof l?.color === "string" && /^#[0-9a-fA-F]{3,8}$/.test(l.color.trim()) ? l.color.trim() : "#0d9488",
+    })).filter((l) => l.label) : [],
+    sliders: Array.isArray(meta.sliders) ? meta.sliders.slice(0, 2).map((s, i) => {
+      const min = Number.isFinite(Number(s?.min)) ? Number(s.min) : 0;
+      const max = Number.isFinite(Number(s?.max)) && Number(s.max) > min ? Number(s.max) : 100;
+      const def = Number.isFinite(Number(s?.default)) ? Math.max(min, Math.min(max, Number(s.default))) : Math.round((min + max) / 2);
+      const step = Number.isFinite(Number(s?.step)) && Number(s.step) > 0 ? Number(s.step) : (max - min <= 10 ? 0.1 : 1);
+      return {
+        id: simulationField(s?.id, 24).replace(/[^a-zA-Z0-9_]/g, "") || ("s" + (i + 1)),
+        label: simulationField(s?.label, 36) || (isEn ? "Variable" : "조절 변인"),
+        min, max, default: def, step,
+        unit: simulationField(s?.unit, 12),
+        metricLabel: simulationField(s?.metricLabel, 36),
+        metricUnit: simulationField(s?.metricUnit, 12),
+      };
+    }) : [],
+    steps: Array.isArray(meta.steps) ? meta.steps.slice(0, 4).map((st, i) => ({
+      title: simulationField(st?.title, 48) || (isEn ? `Step ${i + 1}` : `단계 ${i + 1}`),
+      desc: simulationField(st?.desc || st?.description || st?.observation, 200),
+    })).filter((st) => st.desc) : [],
+    concepts: Array.isArray(meta.concepts) ? meta.concepts.slice(0, 3).map((c) => ({
+      name: simulationField(c?.name, 44),
+      meaning: simulationField(c?.meaning, 140),
+    })).filter((c) => c.name && c.meaning) : [],
+  };
+
+  return { meta: safeMeta, code };
+}
+
+function assembleFixedUiHtml(meta, simCode, studyLevel, language) {
+  const isEn = language === "en";
+  const ui = isEn
+    ? {
+        levelBadge: studyLevel === "middle" ? "Middle School Science" : "High School Biology",
+        mech: "Core Mechanism", stepsTitle: "Process Steps", stepsHint: "Click a step to focus",
+        allFlow: "All Flow", autoSteps: "Auto Steps", pause: "Pause", play: "Play",
+        speed: "Speed", concepts: "Key Concepts", modelNote: "Conceptual Model Index"
+      }
+    : {
+        levelBadge: studyLevel === "middle" ? "중학교 과학" : "고등학교 생명과학",
+        mech: "핵심 기전", stepsTitle: "작용 과정", stepsHint: "단계를 눌러 집중 관찰",
+        allFlow: "전체 흐름", autoSteps: "단계 순환", pause: "일시정지", play: "재생",
+        speed: "속도", concepts: "핵심 개념", modelNote: "개념 모형 지수"
+      };
+  const safeMetaJson = JSON.stringify({ ...meta, ui }).replace(/</g, "\\u003c").replace(/>/g, "\\u003e");
+  const safeCode = simCode.replace(/<\/script/gi, "<\\/script");
+
+  const html = [
+    "<!doctype html>",
+    '<html lang="' + (isEn ? "en" : "ko") + '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">',
+    "<title>" + escapeXml(meta.title) + "</title><style>",
+    "*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#f4f8fb;color:#102333;font-family:'Pretendard','Malgun Gothic','Apple SD Gothic Neo',sans-serif}",
+    ".page{padding:14px 16px;display:flex;flex-direction:column;gap:12px}",
+    ".top-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap}",
+    ".sub{font-size:12px;font-weight:700;color:#0f766e;margin-bottom:2px}",
+    ".top-head h1{margin:0;font-size:20px;font-weight:800;color:#102333;letter-spacing:-.02em}",
+    ".lvl-pill{padding:5px 12px;border-radius:999px;border:1px solid #cbdce6;background:#fff;color:#334e68;font-size:12px;font-weight:700}",
+    ".grid{display:grid;grid-template-columns:minmax(320px,1.25fr) minmax(250px,0.75fr);gap:14px;align-items:start}",
+    "@media(max-width:760px){.grid{grid-template-columns:1fr}}",
+    ".stage-card{background:#fff;border:1px solid #d5e3ec;border-radius:16px;overflow:hidden;box-shadow:0 8px 24px rgb(16 35 51 / 6%)}",
+    ".canvas-wrap{position:relative;width:100%;background:#f8fbfd}",
+    "#simCanvas{display:block;width:100%;height:auto;aspect-ratio:840/640}",
+    ".legend-bar{padding:8px 12px;display:flex;flex-wrap:wrap;justify-content:center;gap:6px;border-top:1px solid #e6eff5;background:#fafdff}",
+    ".leg-chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;background:#fff;border:1px solid #d5e3ec;font-size:11.5px;font-weight:700;color:#1e3a4c}",
+    ".leg-dot{width:9px;height:9px;border-radius:50%}",
+    ".ctrl-bar{padding:10px 12px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;border-top:1px solid #e2ecf2;background:#f8fbfd}",
+    ".btn-row{display:flex;flex-wrap:wrap;gap:6px}",
+    ".cbtn{border:1px solid #cbdce6;background:#fff;color:#1e3a4c;border-radius:9px;padding:6px 11px;font-size:12px;font-weight:700;cursor:pointer}",
+    ".cbtn:hover{background:#eef5f9}.cbtn.active{background:#0f766e;border-color:#0f766e;color:#fff}",
+    ".spd{display:flex;align-items:center;gap:6px;font-size:12px;color:#4b6376;font-weight:700}",
+    ".spd select{background:#fff;color:#102333;border:1px solid #cbdce6;border-radius:8px;padding:4px 7px;font:inherit}",
+    ".sliders{padding:10px 12px 12px;border-top:1px solid #e2ecf2;background:#fff;display:grid;gap:10px}",
+    ".sl-row{display:grid;gap:4px}.sl-head{display:flex;justify-content:space-between;font-size:12px;font-weight:700;color:#243b53}",
+    ".sl-val{color:#0f766e;font-variant-numeric:tabular-nums}.sl-row input[type=range]{width:100%;accent-color:#0f766e;cursor:pointer}",
+    ".metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}",
+    ".mcard{background:#f4f8fb;border:1px solid #dce8f0;border-radius:10px;padding:7px 10px}",
+    ".mcard span{display:block;font-size:10.5px;color:#4b6376}.mcard strong{font-size:14px;color:#0f766e}",
+    ".side{display:flex;flex-direction:column;gap:12px}",
+    ".card{background:#fff;border:1px solid #d5e3ec;border-radius:14px;padding:13px 14px;box-shadow:0 4px 14px rgb(16 35 51 / 4%)}",
+    ".card-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:8px}",
+    ".card h2{margin:0;font-size:14px;color:#0f766e;font-weight:800}.card-hint{font-size:11px;color:#627d98}",
+    ".exp{margin:0;font-size:13px;line-height:1.6;color:#243b53}",
+    ".step-list{display:grid;gap:8px}",
+    ".step-btn{width:100%;text-align:left;border:1px solid #dce8f0;background:#f8fbfd;color:#243b53;border-radius:11px;padding:10px 12px;cursor:pointer}",
+    ".step-btn:hover{border-color:#0f766e}.step-btn.active{border-color:#0f766e;background:#eefaf8;box-shadow:0 0 0 2px #0f766e22}",
+    ".step-top{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:800;margin-bottom:4px}",
+    ".step-no{width:22px;height:22px;border-radius:999px;display:grid;place-items:center;font-size:11px;background:#dce8f0;color:#102333;flex:0 0 auto}",
+    ".step-btn.active .step-no{background:#0f766e;color:#fff}",
+    ".step-obs{font-size:12.2px;line-height:1.5;color:#486581;padding-left:30px}",
+    ".concept-list{display:grid;gap:7px}.citem{background:#f8fbfd;border:1px solid #e2ecf2;border-radius:10px;padding:8px 10px}",
+    ".citem strong{display:block;font-size:12.5px;color:#102333;margin-bottom:2px}.citem span{font-size:11.8px;line-height:1.48;color:#486581}",
+    "</style></head><body>",
+    '<div class="page">',
+    '  <div class="top-head"><div><div class="sub" id="simSub"></div><h1 id="simTitle"></h1></div><span class="lvl-pill" id="lvlBadge"></span></div>',
+    '  <div class="grid">',
+    '    <div class="stage-card">',
+    '      <div class="canvas-wrap"><canvas id="simCanvas" width="840" height="640"></canvas></div>',
+    '      <div class="legend-bar" id="legendBar"></div>',
+    '      <div class="ctrl-bar">',
+    '        <div class="btn-row"><button class="cbtn active" id="btnAll" type="button"></button><button class="cbtn" id="btnAuto" type="button"></button><button class="cbtn" id="btnPlay" type="button"></button></div>',
+    '        <label class="spd"><span id="spdLbl"></span><select id="spdSel"><option value="0.5">0.5x</option><option value="1" selected>1x</option><option value="1.5">1.5x</option><option value="2">2x</option></select></label>',
+    '      </div>',
+    '      <div class="sliders" id="slidersBox"></div>',
+    '    </div>',
+    '    <div class="side">',
+    '      <div class="card"><div class="card-head"><h2 id="mechHead"></h2></div><p class="exp" id="mechExp"></p></div>',
+    '      <div class="card"><div class="card-head"><h2 id="stepsHead"></h2><span class="card-hint" id="stepsHint"></span></div><div class="step-list" id="stepList"></div></div>',
+    '      <div class="card" id="conceptsCard"><div class="card-head"><h2 id="conceptsHead"></h2></div><div class="concept-list" id="conceptList"></div></div>',
+    '    </div>',
+    '  </div>',
+    '</div>',
+    "<script>",
+    "const META = " + safeMetaJson + ";",
+    safeCode,
+    "(function(){",
+    "  const ui = META.ui, W = 840, H = 640;",
+    "  const canvas = document.getElementById('simCanvas'), ctx = canvas.getContext('2d');",
+    "  const esc = (v) => String(v || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');",
+    "  document.getElementById('simSub').textContent = META.subtitle;",
+    "  document.getElementById('simTitle').textContent = META.title;",
+    "  document.getElementById('lvlBadge').textContent = ui.levelBadge;",
+    "  document.getElementById('mechHead').textContent = ui.mech;",
+    "  document.getElementById('mechExp').textContent = META.explanation;",
+    "  document.getElementById('stepsHead').textContent = ui.stepsTitle;",
+    "  document.getElementById('stepsHint').textContent = ui.stepsHint;",
+    "  document.getElementById('conceptsHead').textContent = ui.concepts;",
+    "  document.getElementById('spdLbl').textContent = ui.speed;",
+    "  const leg = document.getElementById('legendBar');",
+    "  if (!META.legend.length) leg.style.display = 'none';",
+    "  META.legend.forEach(l => { const s = document.createElement('span'); s.className='leg-chip'; s.innerHTML='<i class=\"leg-dot\" style=\"background:'+l.color+'\"></i>'+esc(l.label); leg.appendChild(s); });",
+    "  const cl = document.getElementById('conceptList');",
+    "  if (!META.concepts.length) document.getElementById('conceptsCard').style.display = 'none';",
+    "  META.concepts.forEach(c => { const d = document.createElement('div'); d.className='citem'; d.innerHTML='<strong>'+esc(c.name)+'</strong><span>'+esc(c.meaning)+'</span>'; cl.appendChild(d); });",
+    "  const state = { playing: true, speed: 1, mode: 'all', activeStep: -1, sliders: {}, setMetric: (id, txt) => { const el = document.getElementById('mv_' + id); if (el) el.textContent = txt; } };",
+    "  const sb = document.getElementById('slidersBox');",
+    "  if (!META.sliders.length) sb.style.display = 'none';",
+    "  const mRow = document.createElement('div'); mRow.className = 'metrics';",
+    "  META.sliders.forEach(sl => {",
+    "    state.sliders[sl.id] = sl.default;",
+    "    const row = document.createElement('div'); row.className = 'sl-row';",
+    "    row.innerHTML = '<div class=\"sl-head\"><span>'+esc(sl.label)+'</span><span class=\"sl-val\" id=\"sv_'+sl.id+'\">'+sl.default+esc(sl.unit)+'</span></div><input type=\"range\" min=\"'+sl.min+'\" max=\"'+sl.max+'\" step=\"'+sl.step+'\" value=\"'+sl.default+'\">';",
+    "    row.querySelector('input').addEventListener('input', e => { const v = Number(e.target.value); state.sliders[sl.id] = v; document.getElementById('sv_'+sl.id).textContent = v + sl.unit; });",
+    "    sb.appendChild(row);",
+    "    if (sl.metricLabel) { const mc = document.createElement('div'); mc.className='mcard'; mc.innerHTML='<span>'+esc(sl.metricLabel)+' ('+esc(ui.modelNote)+')</span><strong id=\"mv_'+sl.id+'\">'+sl.default+esc(sl.metricUnit||sl.unit)+'</strong>'; mRow.appendChild(mc); }",
+    "  });",
+    "  if (mRow.children.length) sb.appendChild(mRow);",
+    "  const stepBtns = [], slist = document.getElementById('stepList');",
+    "  META.steps.forEach((st, i) => {",
+    "    const b = document.createElement('button'); b.type='button'; b.className='step-btn';",
+    "    b.innerHTML = '<div class=\"step-top\"><span class=\"step-no\">0'+(i+1)+'</span><span>'+esc(st.title)+'</span></div><div class=\"step-obs\">'+esc(st.desc)+'</div>';",
+    "    b.addEventListener('click', () => { state.mode='step'; state.activeStep=i; syncUi(); });",
+    "    slist.appendChild(b); stepBtns.push(b);",
+    "  });",
+    "  const bAll=document.getElementById('btnAll'), bAuto=document.getElementById('btnAuto'), bPlay=document.getElementById('btnPlay');",
+    "  function syncUi(){",
+    "    bAll.textContent=ui.allFlow; bAuto.textContent=ui.autoSteps; bPlay.textContent=state.playing?ui.pause:ui.play;",
+    "    bAll.classList.toggle('active', state.mode==='all'); bAuto.classList.toggle('active', state.mode==='auto');",
+    "    stepBtns.forEach((b,i)=>b.classList.toggle('active', state.mode!=='all' && i===state.activeStep));",
+    "  }",
+    "  bAll.onclick=()=>{ state.mode='all'; state.activeStep=-1; syncUi(); };",
+    "  bAuto.onclick=()=>{ state.mode='auto'; syncUi(); };",
+    "  bPlay.onclick=()=>{ state.playing=!state.playing; syncUi(); };",
+    "  document.getElementById('spdSel').onchange=(e)=>{ state.speed=Number(e.target.value)||1; };",
+    "  syncUi();",
+    "  const sim = window.__SIM__ || {};",
+    "  try { if (typeof sim.init === 'function') sim.init(W, H); } catch(e){ console.error(e); }",
+    "  let simTime = 0, lastTs = performance.now(), lastAuto = -1;",
+    "  function loop(now){",
+    "    const dt = Math.min(0.05, (now - lastTs) / 1000); lastTs = now;",
+    "    if (state.playing) simTime += dt * state.speed;",
+    "    if (state.mode === 'auto' && META.steps.length) {",
+    "      const idx = Math.floor((simTime / 4.5) % META.steps.length);",
+    "      if (idx !== lastAuto) { lastAuto = idx; state.activeStep = idx; syncUi(); }",
+    "    }",
+    "    try { if (typeof sim.draw === 'function') sim.draw(ctx, W, H, simTime, state.playing ? dt * state.speed : 0, state); } catch(e){ console.error(e); }",
+    "    requestAnimationFrame(loop);",
+    "  }",
+    "  requestAnimationFrame(loop);",
+    "})();",
+    "</scr" + "ipt></body></html>"
+  ].join("\n");
+
+  return injectCanvasSafetyShim(html, language);
+}
   const isEn = language === "en";
   const levelSpec = isEn
     ? (studyLevel === "middle"
@@ -564,8 +827,8 @@ function formatOpenAiErrorMessage(err, model, language) {
   }
   if (err?.name === "AbortError" || /timeout|abort/i.test(msg)) {
     return isEn
-      ? `${model} exceeded the 90s limit. Please click Regenerate to try again.`
-      : `${model} 생성이 90초 제한을 초과했습니다. 다시 생성 버튼을 눌러 재시도해 주세요.`;
+      ? `${model} exceeded the 150s limit. Please click Regenerate to try again.`
+      : `${model} 생성이 150초 제한을 초과했습니다. 다시 생성 버튼을 눌러 재시도해 주세요.`;
   }
   return isEn ? `Simulation error (${model}): ${msg.slice(0, 180)}` : `시뮬레이션 오류 (${model}): ${msg.slice(0, 180)}`;
 }
